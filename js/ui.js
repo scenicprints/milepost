@@ -66,7 +66,14 @@ export const legNames = () => DATA.route.legs.map(l => l.name);
 export const legs = () => DATA.route.legs;
 /// The stored choice can name a route that no longer exists — route options
 /// get replaced as the plan matures, and the store (and its Firestore copy)
-/// remembers the old id. Fall back to the leg's default rather than crashing.
+/// remembers the old id. Fall back rather than crashing.
+///
+/// A PLAN falls back to the plan, not to the default road. Leg 2's New Jersey
+/// branch is gone and the phones that were on it would otherwise land on
+/// `leg2-gulf`, which is the whole pool rather than the trip: you had chosen
+/// an itinerary and you would be handed a shopping list. Only taken where the
+/// leg has exactly one plan left, because with two there is nothing to infer.
+/// Anything else falls back to the leg's default road as before.
 function legChoice(l) {
   if (isNew() && CONFIRMED[l.id]) {
     const c = routeById(CONFIRMED[l.id]);
@@ -74,14 +81,23 @@ function legChoice(l) {
   }
   const r = routeById(store.routeFor(l.id));
   if (r) return r;
-  const def = l.routes.find(o => o.default) || l.routes[0];
-  store.setRoute(l.id, def.id);
-  return routeById(def.id);
+  const was = store.routeFor(l.id);
+  const plans = l.routes.filter(o => /-plan$/.test(o.id));
+  const to = (/-plan$/.test(String(was)) && plans.length === 1)
+    ? plans[0]
+    : (l.routes.find(o => o.default) || l.routes[0]);
+  store.setRoute(l.id, to.id);
+  return routeById(to.id);
 }
 /// A leg carrying more than one `*-plan` route is a leg with a CHOICE of
-/// trips, not just a choice of roads — leg 2 can be the Gulf Coast at
-/// Christmas or the run up to New Jersey, and those are different departures
-/// on different mornings. Where that is true the departure is keyed by route.
+/// trips, not just a choice of roads, and two trips do not leave on the same
+/// morning or at the same hour. Where that is true the departure is keyed by
+/// route rather than by leg.
+///
+/// No leg has two plans today: leg 2's second one was the New Jersey branch
+/// and that drive is not happening, so every leg keys its departure by leg id
+/// and the Dates branch toggle stays hidden. Kept because the next branch
+/// will need it, and because the phones still hold route-keyed departures.
 export const plansOf = leg => leg.routes.filter(r => /-plan$/.test(r.id));
 export const depKey = route => {
   const leg = DATA.route.legs.find(l => l.id === legIdOf(route));

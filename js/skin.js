@@ -13,7 +13,10 @@ export const skin = () => {
 export const isNew = () => skin() === 'new';
 
 /// The confirmed plan for each leg, which is all the New look shows.
-export const CONFIRMED = { leg1: 'leg1-plan', leg2: 'leg2-newjersey-plan', leg3: 'leg3-plan' };
+/// Leg 2 is `leg2-plan`, "Christmas to New Year". It was the New Jersey branch
+/// until Kevin called that drive off; the branch is deleted, and the New look
+/// would have shown an empty leg 2 if this had been left pointing at it.
+export const CONFIRMED = { leg1: 'leg1-plan', leg2: 'leg2-plan', leg3: 'leg3-plan' };
 
 export function applySkin() {
   document.documentElement.dataset.skin = skin();

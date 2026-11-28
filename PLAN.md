@@ -17,11 +17,28 @@ agent, or a new Claude account, can continue without losing the thread.
 
 ## State
 
+**NEW JERSEY IS OFF. Leg 2 is North Carolina to Houston, and that is the only
+leg 2 (session 76).** Kevin: *"We are no longer going to New Jersey. It is now
+the trip from North Carolina to Houston. There is already a trip planned for
+that."* `leg2-newjersey-plan` is deleted, with its 40 waypoints, the ten stops
+that existed only for it, their `hours.json` entries, the four winter points
+from Fredericksburg to Newark, and the road-conditions links for VA, MD, DE,
+PA and NJ. Leg 2 is the Gulf Coast, the inland run and `leg2-plan` "Christmas
+to New Year", which is the planned trip he means and what `CONFIRMED` now
+names. Twelve roads, 114 stops. **Do not rebuild it from git.**
+
+**A phone that was ON the branch lands on the plan, not on the pool
+(session 76).** Two fallbacks carry the old device state across: a stored road
+that is gone now falls back to the leg's single remaining `*-plan` rather than
+to the default pool road, and a departure written under a route key is adopted
+by its leg, because a leg with one plan keys its departure by leg id. Without
+the second one leg 2 would have read as undated and left the calendar.
+
 **Two looks, Classic and New (session 75).** Trip → Look switches per phone
 (localStorage `milepost.skin`, never synced). New is Kevin's "streamlined and
 user friendly" ask: the same six tabs rebuilt in `js/ui-new.js` and
 `css/skin-new.css` (leg colours, cards, switches, an agenda), showing only the
-three confirmed plans (`skin.js` `CONFIRMED`: leg1-plan, leg2-newjersey-plan,
+three confirmed plans (`skin.js` `CONFIRMED`: leg1-plan, leg2-plan,
 leg3-plan). Classic is untouched and keeps every road. **New deliberately
 breaks the Rams rules below** (colour per leg, rounded cards); Kevin asked for
 it. Both looks share every number: ui-new.js only lays out what ui.js computes.
@@ -55,11 +72,10 @@ analog line from `data/elnino.json`. It refreshes itself and works offline.
 **`data/enso.json` is hand-maintained**: update it when CPC publishes its
 monthly ENSO discussion (the app says when it is overdue).
 
-**Winter watch covers the Virginia–New Jersey corridor, going AND coming
-(session 72).** Four new points in `winter.json`, and crossings are now found
-once per PASS of the road rather than once per point, so an out-and-back road
-flags the return too. `plowedBy` on the new four is an estimate, not a sourced
-figure.
+**Crossings are found once per PASS of the road (session 72),** rather than
+once per point, so a road that doubles back flags the return too. The four
+Virginia-to-New Jersey points this was built for went out with that road in
+session 76; `passes()` in `route.js` is independent of them and stays.
 
 **A plan route now arrives WHOLE (session 64).** `*-plan` routes are the trip,
 not a pool, so the 70-minute suggester no longer votes on them and each one is
@@ -442,6 +458,76 @@ plan route that was already seeded still runs new ids through
 `suggestStops`, which takes every stop on a plan. The same three are saved in
 Kevin's Google Maps list "Milepost trip" (48 places), with an offline-maps
 checklist as a private artifact.
+
+**Session 76** — New Jersey is off, and leg 2 is the trip that was already planned. 1.62.0.
+
+Kevin: *"We are no longer going to New Jersey. It is now the trip from North
+Carolina to Houston. There is already a trip planned for that. That needs to
+reflect everywhere on the app."*
+
+**Deleted.** `leg2-newjersey-plan` and its 40 waypoints from `route.json`. The
+ten stops that sat on no other road — Independence Hall, the Tick Tock Diner,
+Reading Terminal, Whataburger at Mobile, Café du Monde, Cook Out at Durham,
+Biscuitville at Greensboro, and the three beds at Paterson, Greensboro and
+Mobile — and their seven `hours.json` entries. Session 72's four winter points,
+Fredericksburg, Baltimore, Philadelphia and Newark, which no surviving road
+reaches, and the `dot` links for VA, MD, DE, PA and NJ. **SC stayed**: the Gulf
+road runs through Spartanburg and Greenville. Six shared stops lost only the one
+road from their `routes` list. 114 stops, twelve roads, all building.
+
+**Leg 2 is now unambiguous:** the Gulf Coast, the inland run, and `leg2-plan`
+"Christmas to New Year" — 1,127 miles, four days, 12 stops including three beds.
+`skin.js` `CONFIRMED` names it, so the New look shows it; it was still pointing
+at the branch, which would have left the New look with an empty leg 2.
+
+**"Everywhere on the app" is mostly the two fallbacks, not the data.** Deleting
+a road he was standing on is a data migration, and his phones hold that state:
+
+- **A stored road that no longer exists fell back to the leg's DEFAULT road.**
+  That is right for a road and wrong for a plan: leg 2's default is `leg2-gulf`,
+  the whole 20-stop pool, so a phone that was on the branch would have been
+  handed a shopping list in place of the itinerary it had. `legChoice` in
+  `ui.js` now falls back to the leg's single remaining `*-plan` when what was
+  stored was itself a plan, and `fillRoads` in `desk.js` does the same for the
+  planner's road picker. Both are no-ops where the leg has two plans.
+- **The leg 2 departure was keyed by ROUTE and would have vanished.** A leg with
+  two plans keys its departure by route id and a leg with one keys it by leg id
+  (session 67) — so the phones wrote `departures['leg2-plan']`, and with the
+  branch gone the app would have looked under `departures['leg2']`, found
+  nothing, and taken leg 2 off the calendar entirely. `#migrateDepartures` now
+  adopts a `*-plan` entry into its leg. Adopted only, never overwritten, and
+  only from the plain `*-plan` key, so a future branch's own departure still
+  wins. **The migrations also run in `applyRemote` now**, because the other
+  phone pushes a document of whatever vintage it last wrote and the constructor
+  is long past by then.
+
+**One judgment call, flagged to Kevin.** `house-houston` was added in session
+75's follow-up to "the plans they sit on", and the plan it sat on for leg 2 was
+the branch — so deleting the branch left the leg that ENDS in Houston with no
+Houston address, while its own `why` says "end of leg 2 and start of the drive
+home". It is on `leg2-plan` now. Zero detour and zero dwell, verified: every
+arrive and leave on the leg is unchanged and the house lands at the arrival
+mile. `pickup-mooresville` and `airbnb-statesville` were NOT added. The pickup
+was for delivering Ada's mother to the new house, which is the drive that is
+off; the Airbnb is arguably leg 2's doorstep and is Kevin's call, not mine.
+
+**`tools/sheet.mjs` is carried over** from the branch of local work this session
+started on (see below). It prints the whole trip as a dated sheet from the real
+builder, with departures as command-line arguments and never as file contents.
+
+**Two trees had diverged.** This session began on a machine whose tree was five
+commits behind and carried its own uncommitted weather work — a parallel, less
+complete version of sessions 73 and 74, with no `data/elnino.json`. The push was
+rejected, which is how it was caught. That work is parked on the local branch
+`nj-removal-stale` and was NOT merged: sessions 73–75 supersede it. **Nothing
+was force-pushed.** If anything is missing from it later, it is on that branch.
+
+**Verified in the running app**, on a seeded phone that was on the branch with
+its departure under the route key: both looks open on "Christmas to New Year"
+with the departure intact and leg 2 on the calendar at four days, and no tab or
+the planner carries any trace of New Jersey in its text or its markup. Twelve
+roads build with no shut doors; `hours.json` has no orphans and no stop names a
+road that is gone.
 
 **Session 75** — A New look, Dates as a timetable, who drives, storm
 warnings. 1.61.0.

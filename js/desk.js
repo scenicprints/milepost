@@ -281,7 +281,13 @@ function fillRoads() {
   $('road').innerHTML = leg.routes
     .map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
   const saved = store.routeFor(leg.id);
-  if (leg.routes.some(r => r.id === saved)) $('road').value = saved;
+  if (leg.routes.some(r => r.id === saved)) { $('road').value = saved; return; }
+  // A stored road that is gone used to leave the picker on the first option,
+  // which is the pool road. If what was stored was a PLAN and the leg has one
+  // plan left, that is the one meant — leg 2's New Jersey branch is gone and
+  // the trip it stood for is `leg2-plan`. See `legChoice` in ui.js.
+  const plans = leg.routes.filter(r => /-plan$/.test(r.id));
+  if (/-plan$/.test(String(saved)) && plans.length === 1) $('road').value = plans[0].id;
 }
 
 /// The current built route, and the itinerary over it.
