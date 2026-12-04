@@ -35,6 +35,7 @@ either is settled.
 | `js/map.js` | SVG poster map drawn from coordinates. No tiles. |
 | `js/store.js` | All user state. The seam where Firestore drops in. |
 | `js/weather.js` | Weather per place and date: forecast, seasonal ensemble, El Niño baseline; plus the snow/rain grid and its severity steps for the Weather map. Cached, refreshes itself. |
+| `data/gyms.json` | The GYM map overlay: Kevin's Planet Fitness clubs. Not stops; never touches the plan. |
 | `data/elnino.json` | El Niño analog winters vs normal per place. Generated: `node tools/elnino.mjs`. |
 | `data/enso.json` | NOAA's El Niño status. **Hand-updated monthly** from CPC's discussion. |
 | `js/ui.js` | The six screens (Classic), and every number both looks show. |

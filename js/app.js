@@ -42,7 +42,7 @@ async function boot() {
   // in; it now runs the same builder the desktop planner does, and that builder
   // needs the opening hours and the plow windows. Both were already in the
   // service worker's precache list, so this costs nothing offline.
-  const [route, stops, usa, extras, hours, winter, darksky, elnino, enso] = await Promise.all([
+  const [route, stops, usa, extras, hours, winter, darksky, elnino, enso, gyms] = await Promise.all([
     fetch('data/route.json').then(r => r.json()).then(resolveRoads),
     fetch('data/stops.json').then(r => r.json()),
     fetch('data/usa.json').then(r => r.json()),
@@ -55,8 +55,10 @@ async function boot() {
     // it just has no El Niño baseline or status line.
     fetch('data/elnino.json').then(r => r.json()).catch(() => null),
     fetch('data/enso.json').then(r => r.json()).catch(() => null),
+    // Optional: without it the Gym button simply never shows.
+    fetch('data/gyms.json').then(r => r.json()).catch(() => null),
   ]);
-  ui.init({ route, stops: stops.stops, usa, darksky, hours, winter, elnino, enso,
+  ui.init({ route, stops: stops.stops, usa, darksky, hours, winter, elnino, enso, gyms,
     sites: extras.sites, normals: extras.normals, bookings: extras.bookings || {} });
 
   // Seed any stop the seeder has never considered. Runs on every boot, but
@@ -142,6 +144,11 @@ function draw() {
 
   if (ui.editing()) {
     $sheet.innerHTML = ui.editorSheet();
+    $sheet.style.transform = '';
+    $sheet.className = 'sheet up';
+    wireSheetDrag();
+  } else if (sheet && sheet.kind === 'gym') {
+    $sheet.innerHTML = ui.gymSheet(sheet.id);
     $sheet.style.transform = '';
     $sheet.className = 'sheet up';
     wireSheetDrag();
@@ -551,6 +558,16 @@ document.addEventListener('click', e => {
     return;
   }
 
+  const gt = e.target.closest('[data-gymlayer]');
+  if (gt) {
+    // The gym overlay, handled exactly like SKY: flip it and repaint the
+    // layer, never rebuild the tab.
+    ui.setGymLayer(!ui.gymLayerOn());
+    gt.setAttribute('aria-pressed', String(ui.gymLayerOn()));
+    repaint();
+    return;
+  }
+
   const dr = e.target.closest('[data-drawer]');
   if (dr) {
     // Toggled on the element rather than through draw(), so opening the drawer
@@ -669,6 +686,9 @@ document.addEventListener('click', e => {
     draw();
     return;
   }
+
+  const gp = e.target.closest('[data-gym]');
+  if (gp) { sheet = { kind: 'gym', id: gp.dataset.gym }; draw(); return; }
 
   const st = e.target.closest('[data-stop]');
   if (st) { sheet = { kind: 'place', id: st.dataset.stop }; draw(); return; }

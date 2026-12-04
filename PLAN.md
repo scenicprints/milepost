@@ -27,6 +27,15 @@ PA and NJ. Leg 2 is the Gulf Coast, the inland run and `leg2-plan` "Christmas
 to New Year", which is the planned trip he means and what `CONFIRMED` now
 names. Twelve roads, 114 stops. **Do not rebuild it from git.**
 
+**The map has a GYM overlay (session 77).** Kevin's six Planet Fitness
+clubs, from `data/gyms.json`: a GYM button beside SKY (a dumbbell in New)
+paints them as small ink diamonds on the leg you are viewing, and a tap opens
+a thin card (address, hours, Black Card, Directions). **It is an overlay, not
+stops, by Kevin's word: "when I say toggle i mean as an overlay."** Nothing
+touches `chosen`, the timetable or sync; like SKY it is per phone, off by
+default and not remembered across a reload. To change the clubs, edit
+`data/gyms.json`; keep dates and times of day out of it.
+
 **A phone that was ON the branch lands on the plan, not on the pool
 (session 76).** Two fallbacks carry the old device state across: a stored road
 that is gone now falls back to the leg's single remaining `*-plan` rather than
@@ -444,6 +453,28 @@ Android Auto is no.
 ---
 
 ## Session log
+
+**Session 77** — A GYM overlay on the map. 1.63.0.
+
+Kevin asked for Planet Fitness clubs along the route, picked the ones he
+wants, then asked for them in the app "as a toggle", which he clarified as
+**an overlay**. So they are not stops: `data/gyms.json` holds the six clubs
+(three on leg 1, one on leg 2, two on leg 3) with address, coordinates and
+hours read from planetfitness.com club pages. `ui.js` has `hasGyms`,
+`gymLayerOn`, `setGymLayer` and `gymSheet()`, mirroring the SKY overlay;
+`map.js` `paint()` draws `opts.gyms` as diamonds after the labels so a name
+never swallows the tap; `app.js` handles `[data-gymlayer]` (repaint only, like
+SKY) and `[data-gym]` (opens the card, sheet kind `gym`). Both looks have the
+button. The diamond is ink, never the signal colour, because signal means
+"in your plan".
+
+How he chose them, for whoever extends it: each gym comes after that day's
+last sight, never in the morning (Amarillo on leg 3 is his own exception),
+and arriving late at the rest stop is fine. He skipped a leg 1 Sunday gym
+rather than break that rule. Two clubs near the route are pre-sale only and
+not open yet (Amarillo East, Lafayette Pinhook), so check a club's status
+before adding one. Tested in the local preview, both looks, all three legs,
+on and off, card opens, no console errors.
 
 **Session 75, later** — Three addresses added to the plans. 1.61.1.
 

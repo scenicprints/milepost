@@ -62,7 +62,7 @@ export function fitTransform(box, w, h) {
 /// Everything is drawn at `px / scale` so it renders at `px` on screen for the
 /// scale we are painting for. Repaint after a zoom and sizes are right again.
 export function paint(usa, routes, active, opts = {}) {
-  const { chosen = new Set(), seen = new Set(), alts = [], sky = [], pos = null, scale = 1, view = null } = opts;
+  const { chosen = new Set(), seen = new Set(), alts = [], sky = [], gyms = [], pos = null, scale = 1, view = null } = opts;
   const u = 1 / scale;
   const n = k => (k * u).toFixed(2);
 
@@ -166,6 +166,19 @@ export function paint(usa, routes, active, opts = {}) {
     // Been there: struck through, the same mark Route and Days use. Not a
     // colour — the signal colour only ever means "this is in your plan".
     out.push('<text class="mlabel' + (seen.has(st.id) ? " seen" : "") + '"' + tail);
+  }
+
+  // The gym overlay. A small diamond, not a circle: circles are stops, and the
+  // signal colour means "in your plan", which a gym never is. Drawn after the
+  // labels so a name can never sit on top of one and swallow the tap.
+  for (const g of gyms) {
+    const q = xy(g.ll);
+    if (!vis(q)) continue;
+    const r = 5.5 * u, x = q[0], y = q[1];
+    out.push('<path class="mgym" data-gym="' + esc(g.id) + '" d="M' + x.toFixed(3) + ' ' + (y - r).toFixed(3) +
+      'L' + (x + r).toFixed(3) + ' ' + y.toFixed(3) + 'L' + x.toFixed(3) + ' ' + (y + r).toFixed(3) +
+      'L' + (x - r).toFixed(3) + ' ' + y.toFixed(3) + 'Z" stroke-width="' + n(1.5) +
+      '"><title>Planet Fitness, ' + esc(g.club) + '</title></path>');
   }
 
   const hp = xy(routes[0].waypoints[0].ll), hs = 10 * u;

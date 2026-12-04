@@ -297,6 +297,10 @@ input, textarea { font: inherit; color: inherit; }
 .skykey .kl b { font-family: var(--mono); font-size: 9px; font-weight: 400;
   letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
 .zoom .sky[aria-pressed="true"] { color: var(--signal); border-color: var(--signal); }
+/* The gym overlay. Pressed reads like SKY. The marker is ink, never the
+   signal colour: signal means "in your plan", and a gym is only an overlay. */
+.zoom .gym[aria-pressed="true"] { color: var(--signal); border-color: var(--signal); }
+.mgym { fill: var(--ink); stroke: var(--paper); cursor: pointer; }
 .mpin { fill: var(--paper); stroke: var(--rule2); cursor: pointer; }
 .mpin.on { fill: var(--signal); stroke: var(--signal); }
 .mhome { fill: var(--ink); }

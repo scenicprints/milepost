@@ -463,6 +463,8 @@
 }
 :root[data-skin="new"] .n-zoom button svg { width: 20px; height: 20px; }
 :root[data-skin="new"] .n-zoom .sky[aria-pressed="true"] { background: var(--leg); color: #fff; }
+:root[data-skin="new"] .n-zoom .gym[aria-pressed="true"] { background: var(--leg); color: #fff; }
+:root[data-skin="new"] .n-mapbox .mgym { fill: var(--ink); stroke: var(--card); }
 :root[data-skin="new"] .n-mways {
   left: 12px; right: 12px; bottom: 12px; border-radius: 18px; box-shadow: 0 4px 18px rgba(0, 0, 0, .14);
 }

@@ -17,7 +17,7 @@ import { VERSION } from './version.js';
 import { skin } from './skin.js';
 import {
   data, realDays, realTotals, legRoute, selected, whereNow, whereAmI, lodgingFor, hasPosition,
-  depOf, depKey, kindNow, wxBand, wxGlyph, drawerOpen, hasSky, skyOn,
+  depOf, depKey, kindNow, wxBand, wxGlyph, drawerOpen, hasSky, skyOn, hasGyms, gymLayerOn,
   dueFor, dueText, dueShort, plansFor, timetable, drivers, dayAlerts, alertText, soonAlerts,
 } from './ui.js';
 
@@ -34,6 +34,8 @@ const deg = n => (n < 0 ? '−' + Math.abs(n) : String(n));
 // Little line icons, drawn inline so they take the text colour.
 const I = {
   moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  // A dumbbell, for the gym overlay.
+  gym: '<svg viewBox="0 0 24 24"><path d="M7 12h10M5 8v8M8 6.5v11M16 6.5v11M19 8v8"/></svg>',
   pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
   warn: '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
@@ -321,6 +323,7 @@ export function renderMap(legIx) {
         <button data-zoom="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
         <button data-zoom="fit" aria-label="Fit to leg"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         ${hasSky() ? `<button class="sky" data-sky aria-pressed="${skyOn()}" aria-label="Show where the sky is dark">${I.moon}</button>` : ''}
+        ${hasGyms() ? `<button class="gym" data-gymlayer aria-pressed="${gymLayerOn()}" aria-label="Show your gym stops">${I.gym}</button>` : ''}
       </div>
       ${hasSky() ? `<div class="skykey" id="skykey"${skyOn() ? '' : ' hidden'}>
         <span class="kt">Sky within 30 min of the road</span>

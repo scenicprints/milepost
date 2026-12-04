@@ -1,0 +1,48 @@
+{
+  "_comment": "The GYM overlay on the map: the Planet Fitness clubs Kevin picked, one per leg list. An overlay only. Nothing here is a stop, nothing here touches the plan or the timetable, and the GYM button shows them without changing anything else. Addresses, coordinates and hours are from planetfitness.com club pages, read 4 Dec 2026; hours change, so the card says where they came from. No dates and no times of day here: the repo is public.",
+  "source": "planetfitness.com, December 2026",
+  "gyms": [
+    {
+      "id": "pf-flagstaff-east", "leg": "leg1", "club": "Flagstaff East",
+      "addr": "4650 US-89, Ste B-2", "town": "Flagstaff", "state": "AZ",
+      "ll": [35.222824, -111.582741],
+      "hours": ["Mon–Thu: open 24 hours", "Fri: until 10:00 PM", "Sat & Sun: 5:00 AM – 9:00 PM"],
+      "url": "https://www.planetfitness.com/gyms/flagstaff-east-az"
+    },
+    {
+      "id": "pf-conway", "leg": "leg1", "club": "Conway",
+      "addr": "150 E Oak St", "town": "Conway", "state": "AR",
+      "ll": [35.093199, -92.427301],
+      "hours": ["Mon–Fri: 5:00 AM – 10:00 PM", "Sat & Sun: 6:00 AM – 8:00 PM"],
+      "url": "https://www.planetfitness.com/gyms/conway-ar"
+    },
+    {
+      "id": "pf-knoxville-kingston-pike", "leg": "leg1", "club": "Knoxville, Kingston Pike",
+      "addr": "9341 Kingston Pike", "town": "Knoxville", "state": "TN",
+      "ll": [35.913124, -84.094937],
+      "hours": ["Mon–Thu: open 24 hours", "Fri: until 9:00 PM", "Sat & Sun: 7:00 AM – 7:00 PM"],
+      "url": "https://www.planetfitness.com/gyms/knoxville-kingston-pike-tn"
+    },
+    {
+      "id": "pf-mobile-tillmans-corner", "leg": "leg2", "club": "Mobile, Tillman's Corner",
+      "addr": "5363 US-90", "town": "Mobile", "state": "AL",
+      "ll": [30.593912, -88.167812],
+      "hours": ["Open 24/7, staffed"],
+      "url": "https://www.planetfitness.com/gyms/mobile-tillmans-corner-al"
+    },
+    {
+      "id": "pf-amarillo-olsen", "leg": "leg3", "club": "Amarillo, Olsen Blvd",
+      "addr": "3801 Olsen Blvd", "town": "Amarillo", "state": "TX",
+      "ll": [35.184852, -101.882934],
+      "hours": ["Mon–Fri: 4:00 AM – 10:00 PM", "Sat & Sun: 6:00 AM – 8:00 PM"],
+      "url": "https://www.planetfitness.com/gyms/amarillo-tx"
+    },
+    {
+      "id": "pf-las-vegas-silverado-ranch", "leg": "leg3", "club": "Las Vegas, Silverado Ranch",
+      "addr": "9850 S Maryland Pkwy", "town": "Las Vegas", "state": "NV",
+      "ll": [36.010353, -115.134381],
+      "hours": ["Open 24/7, staffed"],
+      "url": "https://www.planetfitness.com/gyms/las-vegas-silverado-ranch-nv"
+    }
+  ]
+}

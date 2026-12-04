@@ -518,6 +518,19 @@ let sky = false;
 export const skyOn = () => sky && hasSky();
 export const setSky = v => { sky = !!v; };
 
+/// The gym overlay: the Planet Fitness clubs Kevin picked, from
+/// data/gyms.json. An overlay and nothing more. They are not stops, so they
+/// never enter the plan, the timetable or the sync; GYM only shows them on
+/// the map, the same way SKY shows the dark sky. Off by default, per phone,
+/// and like SKY it is not remembered across a reload.
+let gymLayer = false;
+const gymList = () => (DATA && DATA.gyms && DATA.gyms.gyms) || [];
+export const hasGyms = () => gymList().length > 0;
+export const gymLayerOn = () => gymLayer && hasGyms();
+export const setGymLayer = v => { gymLayer = !!v; };
+/// The clubs on one leg, which is all the map shows at a time.
+const gymsFor = legId => gymList().filter(g => g.leg === legId);
+
 /// One route option: the selector, then the case for taking it.
 function routeOption(leg, opt, chosenId) {
   const b = routeById(opt.id);
@@ -547,6 +560,8 @@ export function renderMap(legIx) {
         <button class="fit" data-zoom="fit" aria-label="Fit to leg">FIT</button>
         ${hasSky() ? `<button class="fit sky" data-sky aria-pressed="${skyOn()}"
           aria-label="Show where the sky is dark">SKY</button>` : ""}
+        ${hasGyms() ? `<button class="fit gym" data-gymlayer aria-pressed="${gymLayerOn()}"
+          aria-label="Show your gym stops">GYM</button>` : ""}
       </div>
       ${hasSky() ? `<div class="skykey" id="skykey"${skyOn() ? "" : " hidden"}>
         <span class="kt">Sky within 30 min of the road</span>
@@ -595,6 +610,7 @@ export function paintMap(legIx, scale, view) {
       .filter(o => o.id !== cur.id && !sameRoad(o, cur))
       .map(o => routeById(o.id)),
     sky: skyOn() ? SKY : null,
+    gyms: gymLayerOn() ? gymsFor(leg.id) : [],
   });
 }
 
@@ -843,6 +859,44 @@ export function placeSheet(id) {
       <button class="${on ? "prim" : ""}" data-toggle="${s.id}">${on ? "In the plan" : "Add to plan"}</button>
       <a class="btn" style="flex:1;text-align:center;padding:13px 0"
          href="https://www.google.com/maps/dir/?api=1&destination=${s.ll[0]},${s.ll[1]}"
+         target="_blank" rel="noopener">Navigate</a>
+    </div>`;
+}
+
+/// One club from the gym overlay. Deliberately thin: where it is, when it is
+/// open, how to get there. No "add to plan", because the overlay is not the plan.
+export function gymSheet(id) {
+  const g = gymList().find(x => x.id === id);
+  if (!g) return "";
+  const dest = `${g.ll[0]},${g.ll[1]}`;
+  return `<div class="grab" data-grab><i></i></div>
+    <div class="sh">
+      <div><div class="sloc">${esc(g.town)}, ${esc(g.state)}</div>
+        <div class="snm">Planet Fitness</div></div>
+      <button class="sclose" data-close>Close</button>
+    </div>
+    <div class="sb">
+      <div class="srow" style="margin-top:14px">${esc(g.club)}<br>${esc(g.addr)}, ${esc(g.town)}, ${esc(g.state)}</div>
+
+      <div class="sdiv"></div>
+      <div class="slab">Hours</div>
+      <div class="srow">${g.hours.map(esc).join("<br>")}</div>
+      <div class="sbody">From ${esc(DATA.gyms.source || "planetfitness.com")}. Holidays can differ; the club page has them.</div>
+
+      <div class="sdiv"></div>
+      <div class="slab">Membership</div>
+      <div class="sbody">Any club other than your home club needs a Black Card.</div>
+
+      <div class="sdiv"></div>
+      <div class="slab">Look it up</div>
+      <div class="links">
+        <a href="${esc(g.url)}" target="_blank" rel="noopener">Club page<span>planetfitness.com</span></a>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Directions<span>Maps</span></a>
+      </div>
+    </div>
+    <div class="sact">
+      <a class="btn" style="flex:1;text-align:center;padding:13px 0"
+         href="https://www.google.com/maps/dir/?api=1&destination=${dest}"
          target="_blank" rel="noopener">Navigate</a>
     </div>`;
 }
