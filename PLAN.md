@@ -32,9 +32,21 @@ clubs, from `data/gyms.json`: a GYM button beside SKY (a dumbbell in New)
 paints them as small ink diamonds on the leg you are viewing, and a tap opens
 a thin card (address, hours, Black Card, Directions). **It is an overlay, not
 stops, by Kevin's word: "when I say toggle i mean as an overlay."** Nothing
-touches `chosen`, the timetable or sync; like SKY it is per phone, off by
-default and not remembered across a reload. To change the clubs, edit
-`data/gyms.json`; keep dates and times of day out of it.
+touches `chosen`, the timetable or sync. Per phone, off by default, and
+**remembered** (localStorage `milepost.gyms`) since session 78. To change the
+clubs, edit `data/gyms.json`; keep dates and times of day out of it.
+
+**Gyms show on Route and Dates too, and add no time (session 78).** Kevin:
+*"We need to fold it into the rest of the routes too, but they dont affect
+times."* The same GYM switch puts a quiet line for each club in the Route list
+and the Dates timetable, in both looks, with the time you pass it ("~18:21")
+and "nothing added to the day". `placeGyms()` in `ui.js` runs at the end of
+`realDays()` and hangs `d.gyms` on each day; `build()` never sees a gym, so
+every other time on the page is exactly what it was. Placement rules, all
+Kevin's: a club just past a night's bed is that evening's (Las Vegas); a club
+just short of a sight goes after it (Mobile after Bellingrath); the clock is
+counted from whichever neighbour is nearer, so a zone line between two stops
+cannot put it an hour out.
 
 **A phone that was ON the branch lands on the plan, not on the pool
 (session 76).** Two fallbacks carry the old device state across: a stored road
@@ -453,6 +465,32 @@ Android Auto is no.
 ---
 
 ## Session log
+
+**Session 78** — Gyms on Route and Dates, adding no time. 1.64.0.
+
+Kevin asked to fold the GYM overlay "into the rest of the routes too, but they
+dont affect times", and confirmed he meant the Route and Dates tabs. `ui.js`
+`placeGyms()` projects each club of the leg onto the road (skipped past 25
+miles: the Las Vegas club on the road home), picks its day, and reads a
+passing time off the plan's clock without adding anything. `timetable()` slots
+`kind: 'gym'` lines in by road mile and always ahead of the bed; `ttOpen` and
+`ttClose` let both looks draw them as buttons that open the gym card. The
+Classic Route list flushes gym lines between stops by mile (`flushGyms`); the
+New Route card merges `dayGyms(d)` into the day's stops. Gym lines show only
+under the All filter.
+
+Three placement bugs found and fixed on the way, against Kevin's synced trip
+run through the real builder: Conway is 20 miles off the straight Fort Smith
+to Little Rock chord (hence the 25-mile cutoff, and the "miles off" figure is
+not shown anywhere); Mobile landed before Bellingrath because the line puts
+that detour a little further along (a sight within 10 road-miles past a club
+now leads it); and times were an hour out on both sides of a zone line, from
+counting only forward and from `tzAtMile()` naming a segment by its far end.
+Final times match the plan Kevin and Claude worked out by hand: Flagstaff
+~18:21, Conway ~16:57, Knoxville ~21:10, Mobile ~20:49, Amarillo ~14:35,
+Las Vegas ~20:49. Tested in the local preview with the synced trip loaded
+into a phone-less copy (no trip code, so nothing synced): both looks, all
+three legs, switch on and off, cards open, no console errors.
 
 **Session 77** — A GYM overlay on the map. 1.63.0.
 

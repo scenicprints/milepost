@@ -301,6 +301,12 @@ input, textarea { font: inherit; color: inherit; }
    signal colour: signal means "in your plan", and a gym is only an overlay. */
 .zoom .gym[aria-pressed="true"] { color: var(--signal); border-color: var(--signal); }
 .mgym { fill: var(--ink); stroke: var(--paper); cursor: pointer; }
+/* Gym lines on Route and Dates: the same ink diamond as the map, and quiet
+   type, because they cost the day nothing. */
+.st.gymst .mark { border-radius: 0; transform: rotate(45deg) scale(.85); border-color: var(--ink); background: var(--ink); }
+.st.gymst .nm { color: var(--ink2); }
+.st.gymst .cost::before { display: none; }
+.cttr.gym .a, .cttr.gym .n { color: var(--ink2); font-weight: 400; }
 .mpin { fill: var(--paper); stroke: var(--rule2); cursor: pointer; }
 .mpin.on { fill: var(--signal); stroke: var(--signal); }
 .mhome { fill: var(--ink); }

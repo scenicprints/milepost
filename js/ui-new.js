@@ -17,7 +17,7 @@ import { VERSION } from './version.js';
 import { skin } from './skin.js';
 import {
   data, realDays, realTotals, legRoute, selected, whereNow, whereAmI, lodgingFor, hasPosition,
-  depOf, depKey, kindNow, wxBand, wxGlyph, drawerOpen, hasSky, skyOn, hasGyms, gymLayerOn,
+  depOf, depKey, kindNow, wxBand, wxGlyph, drawerOpen, hasSky, skyOn, hasGyms, gymLayerOn, dayGyms, ttOpen, ttClose,
   dueFor, dueText, dueShort, plansFor, timetable, drivers, dayAlerts, alertText, soonAlerts,
 } from './ui.js';
 
@@ -188,7 +188,13 @@ export function renderRoute(legIx) {
       </div>
       <div class="n-dayto">${esc(d.from.name)} <span>→</span> ${esc(d.overnight.name)}</div>
       <div class="n-card n-stops">
-        ${mine.length ? mine.map(s => {
+        ${mine.length || (kf === 'all' && dayGyms(d).length) ? [...mine, ...(kf === 'all' ? dayGyms(d) : [])]
+          .sort((a, b) => a.mile - b.mile).map(s => {
+          if (s.gym) return `<div class="n-stop n-gym">
+            <button class="n-stopbody" data-gym="${esc(s.gym.id)}">
+              <b>Planet Fitness<i class="n-tag">gym</i></b>
+              <small>${esc(s.gym.club)}${s.at ? ` · ~${esc(s.at)}` : ''} · nothing added</small>
+            </button></div>`;
           const c = stopCost(s), chosen = store.isChosen(s.id), seen = store.isSeen(s.id);
           return `<div class="n-stop${chosen ? ' on' : ''}${seen ? ' seen' : ''}">
             <button class="n-stopbody" data-stop="${s.id}">
@@ -283,10 +289,10 @@ export function renderCalendar() {
         </div>
         <div class="n-tt">
           <div class="n-tth"><span>Arrive</span><span>Leave</span><span></span></div>
-          ${timetable(d, di === D.length - 1).map(t => `<${t.id ? `button data-stop="${t.id}"` : 'div'} class="n-ttr ${t.kind}">
+          ${timetable(d, di === D.length - 1).map(t => `<${ttOpen(t)} class="n-ttr ${t.kind}">
             <span class="a">${esc(t.arrive || '')}</span><span class="l">${esc(t.leave || '')}</span>
             <span class="n">${esc(t.name)}<small>${esc(t.note)}</small>${t.bad ? `<small class="bad">${esc(t.bad)}</small>` : ''}</span>
-          </${t.id ? 'button' : 'div'}>`).join('')}
+          </${ttClose(t)}>`).join('')}
         </div>
         ${p && p.stretches.length ? `<details class="n-more" data-nday="${id}"${opened.has(id) ? ' open' : ''}>
           <summary><b>Who drives</b><span>${esc(drivers.splitLine(p))}</span></summary>

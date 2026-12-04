@@ -242,6 +242,7 @@ export function realDays(route) {
     if (day) day.risks.push(c);
   }
 
+  placeGyms(route, out);
   out.warnings = it.warnings;
   out.it = it;
   dayCache = { key, val: out };
@@ -290,7 +291,13 @@ export const dueShort = r => (r ? (r.date !== todayIso() ? WD[new Date(r.date + 
 /// to arrive there, and what time I need to leave." Both looks draw this.
 export function timetable(d, isLast) {
   const out = [{ kind: 'start', name: d.from.name, leave: d.startAt || '', note: 'Start of the day' }];
+  // Gym lines slot in by road mile, and always ahead of the night's bed.
+  const gyms = dayGyms(d);
+  let gi = 0;
+  const gymRow = x => ({ kind: 'gym', gym: x.gym.id, name: 'Planet Fitness, ' + x.gym.club,
+    arrive: x.at ? '~' + x.at : '', leave: '', note: 'Gym · when you pass it, nothing added to the day' });
   for (const r of d.rows) {
+    while (gi < gyms.length && (r.kind === 'bed' || r.mile > gyms[gi].mile)) out.push(gymRow(gyms[gi++]));
     if (r.kind === 'bed') {
       out.push({ kind: 'bed', id: r.stop.id, name: r.stop.name, arrive: r.arriveAt, leave: r.departAt,
         note: `Sleep${r.sleep ? ' ' + fmtHours(r.sleep.minutes) : ''} · leave ${r.wakeDate !== r.date ? 'next morning' : 'the same day'}` });
@@ -302,9 +309,15 @@ export function timetable(d, isLast) {
     out.push({ kind: 'stop', id: r.stop.id, name: r.stop.name, arrive: r.arriveAt,
       leave: r.dwell ? r.departAt : '', note: bits.join(' · '), bad: bad ? bad.text : '' });
   }
+  while (gi < gyms.length) out.push(gymRow(gyms[gi++]));
   if (isLast) out.push({ kind: 'end', name: d.overnight.name, arrive: d.arriveAt || '', leave: '', note: 'End of the leg' });
   return out;
 }
+
+/// The element a timetable line is drawn as: a stop or bed opens its card, a
+/// gym opens the gym card, and the start and end lines are plain.
+export const ttOpen = t => t.gym ? `button data-gym="${esc(t.gym)}"` : t.id ? `button data-stop="${esc(t.id)}"` : 'div';
+export const ttClose = t => (t.gym || t.id ? 'button' : 'div');
 
 /// Who drives what, per day of this road (js/drivers.js).
 export const plansFor = rt => drivers.driverPlan(rt, realDays(rt));
@@ -450,7 +463,26 @@ export function renderRoute(legIx) {
       ${bed ? `<button class="bed" data-stop="${bed.id}">${esc(bed.name)}</button>` : ""}</div>`;
   };
 
+  // Gym lines, when the GYM switch is on: by road mile among the stops, no
+  // switch of their own and no cost, because they add nothing to the day.
+  const gymRows = kindFilter === 'all' ? realDays(rt).flatMap(dayGyms) : [];
+  let gi = 0;
+  const flushGyms = upto => {
+    while (gi < gymRows.length && gymRows[gi].mile < upto) {
+      const x = gymRows[gi++], g = x.gym;
+      while (ni < nights.length && nights[ni].m < x.mile) { h += night(); ni++; }
+      h += `<div class="st gymst">
+        <span class="mark"></span>
+        <button class="body" data-gym="${esc(g.id)}">
+          <div class="nm">Planet Fitness<span class="eat">gym</span></div>
+          <div class="sub">${esc(g.club)} · nothing added to the day</div>
+        </button>
+        <div class="cost">${x.at ? '~' + x.at : ''}</div></div>`;
+    }
+  };
+
   for (const s of rt.stops) {
+    flushGyms(s.mile);
     if (s.kind === 'lodging') continue;          // shown on the night it belongs to
     const isFood = s.kind === 'food';
     if (kindFilter === 'food' && !isFood) continue;
@@ -466,6 +498,7 @@ export function renderRoute(legIx) {
       </button>
       <div class="cost">${fmtHours(c.total)}</div></div>`;
   }
+  flushGyms(Infinity);
   while (ni < nights.length) { h += night(); ni++; }
 
   // THE TERMINUS. The diagram drew stops and nothing else, so every road just
@@ -522,14 +555,85 @@ export const setSky = v => { sky = !!v; };
 /// data/gyms.json. An overlay and nothing more. They are not stops, so they
 /// never enter the plan, the timetable or the sync; GYM only shows them on
 /// the map, the same way SKY shows the dark sky. Off by default, per phone,
-/// and like SKY it is not remembered across a reload.
-let gymLayer = false;
+/// and remembered on the phone, because Route and Dates follow the same switch
+/// (session 78) and you should not have to visit the Map to see them there.
+let gymLayer = (() => { try { return localStorage.getItem('milepost.gyms') === '1'; } catch (_) { return false; } })();
 const gymList = () => (DATA && DATA.gyms && DATA.gyms.gyms) || [];
 export const hasGyms = () => gymList().length > 0;
 export const gymLayerOn = () => gymLayer && hasGyms();
-export const setGymLayer = v => { gymLayer = !!v; };
+export const setGymLayer = v => {
+  gymLayer = !!v;
+  try { localStorage.setItem('milepost.gyms', gymLayer ? '1' : '0'); } catch (_) {}
+};
 /// The clubs on one leg, which is all the map shows at a time.
 const gymsFor = legId => gymList().filter(g => g.leg === legId);
+
+/// Further from the road than this, a club is not on this road at all (the Las
+/// Vegas club, 80 miles off when leg 3 takes the road home). Generous because
+/// the waypoint line cuts corners the road does not: Conway is two miles off
+/// I-40 and twenty off the straight Fort Smith to Little Rock chord.
+const GYM_OFF = 25;
+/// A sight this few road-miles past a club is the one the club follows. The
+/// line puts Bellingrath, a detour south of Mobile, a little further along
+/// than the Tillman's Corner club, and Kevin's gym comes after it.
+const GYM_AFTER_SIGHT = 10;
+/// A club this close PAST a night's bed is that evening's stop, not the next
+/// morning's: Kevin's gyms come after the day's last sight, never at dawn.
+const GYM_PAST_BED = 8;
+
+/// Where each club falls on this road's days, and when you would pass it.
+/// The time is read off the plan's own clock, from the last place before it,
+/// and NOTHING is added to the day: Kevin, "they dont affect times". So the
+/// timetable around a gym line is exactly the timetable without it.
+function placeGyms(route, days) {
+  for (const d of days) d.gyms = [];
+  if (!days.length) return;
+  const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+  const fmt = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440;
+    return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  const hasBed = d => d.rows.some(r => r.kind === 'bed');
+  for (const g of gymsFor(legIdOf(route))) {
+    const p = project(g.ll, route.waypoints, route.cum);
+    if (!(p.off <= GYM_OFF)) continue;
+    let di = days.findIndex((d, i) => p.mile <= d.endMile || i === days.length - 1);
+    let mile = p.mile;
+    if (di > 0 && hasBed(days[di - 1]) && p.mile - days[di - 1].endMile <= GYM_PAST_BED) {
+      di -= 1;
+      mile = days[di].endMile - 0.01;
+    }
+    const d = days[di];
+    // The place you come from is the last one IN THE ORDER YOU VISIT THEM
+    // that sits behind the club. Not the furthest along: Buford Highway is
+    // visited after the aquarium but sits eight miles before it.
+    const stopsOf = d.rows.filter(r => r.kind !== 'bed');
+    let prev = null;
+    for (const r of stopsOf) if (r.mile <= mile) prev = r;
+    const next = stopsOf.find(r => r.mile > mile && (!prev || stopsOf.indexOf(r) > stopsOf.indexOf(prev)));
+    if (next && next.mile - mile <= GYM_AFTER_SIGHT) { prev = next; mile = next.mile + 0.01; }
+    // Clock time, counted from whichever neighbour is nearer: forward from the
+    // place you just left, or back from the next place you arrive (the bed
+    // included). Each neighbour's clock is already in its own time zone, so
+    // the nearer one is right unless a zone line falls in those few minutes.
+    // Counting only forward put Knoxville on Nashville's clock, an hour early;
+    // tzAtMile() names a segment by its far end, which put Amarillo an hour
+    // the other way.
+    const iPrev = prev ? d.rows.indexOf(prev) : -1;
+    const after = d.rows.find((r, i) => i > iPrev && r.mile >= mile && r.arriveAt);
+    const fromPrev = prev ? driveMinutes(prev.mile, mile, route) : driveMinutes(d.startMile, mile, route);
+    const toNext = after ? driveMinutes(mile, after.mile, route) : Infinity;
+    let at = null;
+    if (after && toNext < fromPrev)
+      at = toMin(after.arriveAt) - (after.kind === 'bed' ? 0 : (after.stop.detour || 0)) - toNext;
+    else if (prev && prev.departAt)
+      at = toMin(prev.departAt) + (prev.stop.detour || 0) + fromPrev;
+    else if (d.startAt)
+      at = toMin(d.startAt) + fromPrev;
+    d.gyms.push({ gym: g, mile, off: p.off, at: at == null ? null : fmt(at) });
+  }
+  for (const d of days) d.gyms.sort((a, b) => a.mile - b.mile);
+}
+/// The gym lines for one day, when the switch is on.
+export const dayGyms = d => (gymLayerOn() && d.gyms) || [];
 
 /// One route option: the selector, then the case for taking it.
 function routeOption(leg, opt, chosenId) {
@@ -769,10 +873,10 @@ export function renderCalendar() {
         ).join(' · ')}</div>` : ''}
         <div class="ctt">
           <div class="ctth"><span>Arrive</span><span>Leave</span><span></span></div>
-          ${timetable(d, di === n - 1).map(t => `<${t.id ? `button data-stop="${t.id}"` : 'div'} class="cttr ${t.kind}">
+          ${timetable(d, di === n - 1).map(t => `<${ttOpen(t)} class="cttr ${t.kind}">
             <span class="a">${esc(t.arrive || '')}</span><span class="l">${esc(t.leave || '')}</span>
             <span class="n">${esc(t.name)}<small>${esc(t.note)}</small>${t.bad ? `<small class="bad">${esc(t.bad)}</small>` : ''}</span>
-          </${t.id ? 'button' : 'div'}>`).join('')}
+          </${ttClose(t)}>`).join('')}
         </div>
         ${(() => {
           const p = plansFor(rt)[di];
