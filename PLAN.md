@@ -466,6 +466,38 @@ Android Auto is no.
 
 ## Session log
 
+**Session 79** — Next said leg 3 while the phone was in the middle of leg 1. 1.64.1.
+
+Kevin, from the road. The cause is the shape of the trip, not the data:
+`whereAmI()` projected the GPS point onto each selected route and took the
+closest, and legs 1 and 3 drive the same tarmac from Tehachapi to Amarillo —
+out and back. Standing anywhere on that ground both roads are underfoot, and
+waypoint density decides by yards: measured against the real route data, near
+Barstow and near Holbrook the leg 3 polyline sits about 70 yards nearer and
+wins. The Trip tab's "Where are we" line had its own copy of the same loop
+and the same fault.
+
+**The fix: a tie-break, still asking the road and never the calendar.** Where
+more than one leg projects within 5 miles of the best, the direction of
+travel decides — `watchPosition`'s heading, now kept in `ui.js`
+(`setHeading`), compared with the road's own compass bearing at the projected
+segment (`bearing()` is new in `route.js`). The shared ground is driven
+opposite ways, so the two candidates sit near 0° and 180° apart and the call
+is clean; a heading within 90° of neither says nothing and falls through.
+With no heading — parked, or a fix without one — trip order decides: the
+first tied leg that still has chosen stops not marked seen is the one being
+driven. `whereAreWe()` now calls `whereAmI()` instead of keeping its copy, so
+Next, both looks' headers and the Trip tab give one answer.
+
+**Verified.** Headless, against the real data: sampling ten points along
+every segment of `leg1-plan` with an eastbound heading reads leg 1 at 330 of
+330, and the same ground along `leg3-plan` westbound reads leg 3 at 340 of
+340. In the running app, under a faked GPS on shared I-40 at Holbrook:
+Classic and New both name leg 1 heading east, leg 3 heading west, and leg 1
+parked with no heading. **Known limit:** parked on shared tarmac during the
+drive home, with leg 1 stops still unmarked, it reads leg 1 until the car
+moves; the first fix in motion corrects it.
+
 **Session 78** — Gyms on Route and Dates, adding no time. 1.64.0.
 
 Kevin asked to fold the GYM overlay "into the rest of the routes too, but they

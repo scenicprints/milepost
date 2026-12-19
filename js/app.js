@@ -466,7 +466,7 @@ function startWatch() {
   if (!navigator.geolocation) return;
   if (watchId != null) return;
   watchId = navigator.geolocation.watchPosition(
-    p => { ui.setPosition([p.coords.latitude, p.coords.longitude]); draw(); },
+    p => { ui.setPosition([p.coords.latitude, p.coords.longitude]); ui.setHeading(p.coords.heading); draw(); },
     () => { stopWatch(); },
     { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 }
   );
@@ -714,7 +714,7 @@ document.addEventListener('click', e => {
 
   if (e.target.closest('[data-locate]')) {
     navigator.geolocation?.getCurrentPosition(
-      p => { ui.setPosition([p.coords.latitude, p.coords.longitude]); draw(); },
+      p => { ui.setPosition([p.coords.latitude, p.coords.longitude]); ui.setHeading(p.coords.heading); draw(); },
       () => alert('Location unavailable.'),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
     );

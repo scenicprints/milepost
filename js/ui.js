@@ -5,7 +5,7 @@
 // trips, and the leg selector at the top drives all of it.
 
 import { store } from './store.js';
-import { buildRoute, stopCost, fmtHours, fmtMiles, project, driveMinutes, pointAtMile } from './route.js';
+import { buildRoute, stopCost, fmtHours, fmtMiles, project, driveMinutes, pointAtMile, bearing } from './route.js';
 import { suggestStops } from './plan.js';
 import { build } from './itinerary.js';
 import * as mapview from './map.js';
@@ -22,6 +22,8 @@ import * as alerts from './alerts.js';
 let DATA = null;              // { route, stops, usa }
 const built = new Map();      // routeId -> built route
 let position = null;          // [lat, lon] once geolocation is allowed
+let heading = null;           // degrees clockwise from north, or null when
+                              // the phone is still or the fix has none
 
 export function init(data) {
   DATA = data;
@@ -33,6 +35,7 @@ let SKY = null;
 export const hasSky = () => !!SKY;
 export const skySource = () => SKY && SKY.source;
 export function setPosition(ll) { position = ll; }
+export function setHeading(h) { heading = Number.isFinite(h) ? h : null; }
 /// For ui-new.js, which lays out the same data its own way.
 export const data = () => DATA;
 export function hasPosition() { return !!position; }
@@ -1123,14 +1126,12 @@ export function renderTrip(upd = {}) {
 }
 
 function whereAreWe() {
-  let best = null, off = Infinity, mile = 0;
-  for (const r of selected()) {
-    const p = project(position, r.waypoints, r.cum);
-    if (p.off < off) { off = p.off; best = r; mile = p.mile; }
-  }
-  const next = best.towns.find(t => t.mile > mile);
-  return `${Math.round(mile).toLocaleString()} of ${Math.round(best.miles).toLocaleString()} miles into ${esc(best.name)}.`
-    + (next ? ` ${esc(next.name)} is ${Math.round(next.mile - mile)} miles ahead.` : "");
+  // The same question the Next screen asks, so the same answer — whereAmI()
+  // carries the shared-tarmac tie-break; a second copy of the loop would not.
+  const here = whereAmI();
+  const next = here.route.towns.find(t => t.mile > here.mile);
+  return `${Math.round(here.mile).toLocaleString()} of ${Math.round(here.route.miles).toLocaleString()} miles into ${esc(here.route.name)}.`
+    + (next ? ` ${esc(next.name)} is ${Math.round(next.mile - here.mile)} miles ahead.` : "");
 }
 
 /// Every winter trouble spot across the three chosen routes, in road order.
@@ -2088,14 +2089,40 @@ export function editorSheet() {
 
 /// Which leg and milepost you are actually on, by projecting your position
 /// onto each selected route and taking the closest.
+///
+/// "Closest" alone cannot tell the drive out from the drive home: legs 1 and
+/// 3 share the same tarmac from Tehachapi to Amarillo, so standing anywhere
+/// on it both roads are underfoot and waypoint density decides by yards —
+/// which is how a phone in the middle of leg 1 read "leg 3". Where more than
+/// one leg is effectively the same distance away, the tie is broken by the
+/// direction you are moving (the two legs run the shared ground opposite
+/// ways), and when the phone is still, by trip order: the first tied leg
+/// that still has chosen stops you have not seen is the one being driven.
+const TIE_MILES = 5;
 export function whereAmI() {
   if (!position) return null;
-  let best = null;
-  selected().forEach((route, legIx) => {
+  const cands = selected().map((route, legIx) => {
     const p = project(position, route.waypoints, route.cum);
-    if (!best || p.off < best.off) best = { route, legIx, mile: p.mile, off: p.off };
-  });
-  if (!best) return null;
+    return { route, legIx, mile: p.mile, off: p.off, seg: p.index };
+  }).sort((a, b) => a.off - b.off);
+  if (!cands.length) return null;
+  let best = cands[0];
+  const tied = cands.filter(c => c.off - best.off < TIE_MILES);
+  if (tied.length > 1) {
+    let pick = null;
+    if (heading != null) {
+      let bestDiff = 90;   // moving ACROSS a road says nothing about it
+      for (const c of tied) {
+        const w = c.route.waypoints;
+        const d = Math.abs(((heading - bearing(w[c.seg].ll, w[c.seg + 1].ll) + 540) % 360) - 180);
+        if (d < bestDiff) { bestDiff = d; pick = c; }
+      }
+    }
+    if (!pick)
+      pick = tied.slice().sort((a, b) => a.legIx - b.legIx)
+        .find(c => c.route.stops.some(s => store.isChosen(s.id) && !store.isSeen(s.id)));
+    if (pick) best = pick;
+  }
   best.onRoute = best.off < 60;
   return best;
 }

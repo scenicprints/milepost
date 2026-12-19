@@ -42,6 +42,15 @@ export function measure(waypoints) {
   return { cum, total: cum[cum.length - 1] };
 }
 
+/// Compass bearing from a to b, degrees clockwise from north — the same
+/// convention the phone's GPS heading uses, so the two compare directly.
+export function bearing(a, b) {
+  const p1 = rad(a[0]), p2 = rad(b[0]), dl = rad(b[1] - a[1]);
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+
 // Nearest point on segment ab to p, in flat degrees scaled for longitude
 // convergence. Good enough at these latitudes and far cheaper than the
 // spherical version.
