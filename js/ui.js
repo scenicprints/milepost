@@ -399,12 +399,10 @@ export function renderHead(legIx, tab) {
       <div class="wordmark">Milepost</div>
       <div class="whole">${Math.round(wm).toLocaleString()} mi · ${wd} days total</div>
     </div>
-    <div class="legname">${whole ? "The whole trip"
-      : tab === "next" ? esc(DATA.route.legs[whereNow().legIx].name)
-      : esc(DATA.route.legs[legIx].name)}</div>
+    <div class="legname">${whole ? "The whole trip" : esc(DATA.route.legs[legIx].name)}</div>
     <div class="totals">
       ${tab === "next" ? (() => {
-        const h = whereNow();
+        const h = whereNow(legIx);
         const pct = Math.min(100, Math.max(0, h.mile / h.route.miles * 100));
         return `<div><span class="tnum">${Math.round(h.mile).toLocaleString()}</span><span class="tlab">mi in</span></div>
           <div><span class="tnum">${Math.round(h.route.miles - h.mile).toLocaleString()}</span><span class="tlab">to go</span></div>
@@ -414,9 +412,9 @@ export function renderHead(legIx, tab) {
       <div><span class="tnum">${whole ? wd : t.days}</span><span class="tlab">${(whole ? wd : t.days) === 1 ? "day" : "days"}</span></div>
       <div><span class="tnum on">${whole ? ws : t.stops}</span><span class="tlab">stops</span></div>`}
     </div>
-    ${whole || tab === "next" ? "" : `<div class="legs">${DATA.route.legs.map((l, i) =>
+    ${whole ? "" : `<div class="legs">${DATA.route.legs.map((l, i) =>
       `<button data-leg="${i}" aria-selected="${i === legIx}">${esc(l.short || SHORT[i])}</button>`).join("")}</div>
-    ${isNew() ? "" : `<div class="ways">${DATA.route.legs[legIx].routes.map(o =>
+    ${tab === "next" ? "" : `<div class="ways">${DATA.route.legs[legIx].routes.map(o =>
       `<button data-route="${o.id}" data-rleg="${DATA.route.legs[legIx].id}"
         aria-pressed="${o.id === rt.id}">${esc(o.name)}</button>`).join("")}</div>`}`}`;
 }
@@ -1126,8 +1124,10 @@ export function renderTrip(upd = {}) {
 }
 
 function whereAreWe() {
-  // The same question the Next screen asks, so the same answer — whereAmI()
-  // carries the shared-tarmac tie-break; a second copy of the loop would not.
+  // A different question from Next's, deliberately: this line reports where
+  // the phone actually IS across the whole trip, while Next reports progress
+  // along the leg he picked. whereAmI() carries the shared-tarmac tie-break;
+  // a second copy of the loop would not.
   const here = whereAmI();
   const next = here.route.towns.find(t => t.mile > here.mile);
   return `${Math.round(here.mile).toLocaleString()} of ${Math.round(here.route.miles).toLocaleString()} miles into ${esc(here.route.name)}.`
@@ -2087,17 +2087,21 @@ export function editorSheet() {
 // schedule held; one snow day at Flagstaff and every date after it is wrong.
 // This asks the road, not the calendar.
 
-/// Which leg and milepost you are actually on, by projecting your position
-/// onto each selected route and taking the closest.
+/// Which leg LOOKS closest to the phone, across every selected route. This
+/// is informational only — the Trip tab's "where are we" line, and the nudge
+/// on Next. **It does not choose the leg any screen shows.** Kevin:
+/// *"I don't know why it is set so that it is based off my location. It
+/// should be in the order of what I select."* The leg is his pick; see
+/// `whereNow`.
 ///
 /// "Closest" alone cannot tell the drive out from the drive home: legs 1 and
 /// 3 share the same tarmac from Tehachapi to Amarillo, so standing anywhere
-/// on it both roads are underfoot and waypoint density decides by yards —
-/// which is how a phone in the middle of leg 1 read "leg 3". Where more than
-/// one leg is effectively the same distance away, the tie is broken by the
-/// direction you are moving (the two legs run the shared ground opposite
-/// ways), and when the phone is still, by trip order: the first tied leg
-/// that still has chosen stops you have not seen is the one being driven.
+/// on it both roads are underfoot and waypoint density decides by yards.
+/// Legs 1 and 2 are worse — leg 1 ENDS on the coordinate leg 2 starts from,
+/// so parked at Mooresville they differ by a tenth of a mile. Where more
+/// than one leg is effectively the same distance away, the tie is broken by
+/// the direction you are moving (the shared ground is driven opposite ways),
+/// and when the phone is still, by trip order.
 const TIE_MILES = 5;
 export function whereAmI() {
   if (!position) return null;
@@ -2127,36 +2131,56 @@ export function whereAmI() {
   return best;
 }
 
-/// Where the Next screen reckons you are. GPS if there is any, otherwise the
-/// guess below.
+/// Where you are ON THE LEG YOU PICKED. The leg comes from the selector, not
+/// from the GPS: a trip is driven in the order you choose, and the phone
+/// cannot tell leg 1's last mile from leg 2's first anyway. GPS still answers
+/// the other half of the question — how far along that leg you are — and
+/// where there is no GPS the fallback below stands in.
 ///
-/// **Both the header and the body must call this.** They used to differ — the
-/// header fell back to mile 0 while the body fell back to the first unseen
-/// stop — so with no GPS one screen showed "0 mi in / 0%" above "behind you
-/// 241 mi / 8.7%". One function, one answer.
-export function whereNow() { return whereAmI() || fallbackSpot(); }
+/// **Both the header and the body must call this, with the same leg.** They
+/// used to differ — the header fell back to mile 0 while the body fell back
+/// to the first unseen stop — so with no GPS one screen showed "0 mi in / 0%"
+/// above "behind you 241 mi / 8.7%". One function, one answer.
+export function whereNow(legIx = 0) {
+  const route = legRoute(legIx);
+  if (position) {
+    const p = project(position, route.waypoints, route.cum);
+    return { route, legIx, mile: p.mile, off: p.off, seg: p.index, onRoute: p.off < 60 };
+  }
+  return fallbackSpot(legIx);
+}
+
+/// The leg the GPS suggests, when it is not the one being shown and the
+/// difference is not a tie. Next offers it as a one-tap switch rather than
+/// taking it: his selection stands until he changes it.
+export function legSuggestion(legIx) {
+  if (!position) return null;
+  const g = whereAmI();
+  if (!g || g.legIx === legIx || !g.onRoute) return null;
+  const mine = project(position, legRoute(legIx).waypoints, legRoute(legIx).cum);
+  return mine.off - g.off < TIE_MILES ? null : g.legIx;
+}
 
 /// Falls back to the first thing you have not marked seen, so the screen is
 /// still useful parked in the driveway in August.
-function fallbackSpot() {
+function fallbackSpot(legIx = 0) {
   // Beds count. They used to be filtered out here and in the Next list, so
   // with nothing seen the screen skipped the Barstow night and named the Snow
   // Cap, six hundred miles on. The next thing on the road is the next thing
   // on the road, and sometimes that is where you sleep.
-  const legs = selected();
-  for (let i = 0; i < legs.length; i++) {
-    const route = legs[i];
-    for (const s of route.stops) {
-      if (store.isChosen(s.id) && !store.isSeen(s.id))
-        return { route, legIx: i, mile: Math.max(0, s.mile - 1), off: 0, onRoute: false, guessed: true };
-    }
-  }
-  return { route: legs[0], legIx: 0, mile: 0, off: 0, onRoute: false, guessed: true };
+  //
+  // Scoped to the leg you picked: it used to walk all three in order and
+  // could answer with a different leg than the one on screen.
+  const route = legRoute(legIx);
+  for (const s of route.stops)
+    if (store.isChosen(s.id) && !store.isSeen(s.id))
+      return { route, legIx, mile: Math.max(0, s.mile - 1), off: 0, onRoute: false, guessed: true };
+  return { route, legIx, mile: 0, off: 0, onRoute: false, guessed: true };
 }
 
-export function renderNext() {
-  if (isNew()) return N.renderNext();
-  const here = whereNow();
+export function renderNext(legIx = 0) {
+  if (isNew()) return N.renderNext(legIx);
+  const here = whereNow(legIx);
   const rt = here.route;
   const days = realDays(rt);
   const day = days.find(d => here.mile >= d.startMile - 1 && here.mile <= d.endMile + 1) || days[0];
@@ -2182,6 +2206,15 @@ export function renderNext() {
       <div class="actions"><button class="on" data-watch>Turn on location</button></div>
     </div>`;
   }
+
+  // Offered, not taken: the leg on screen is the one he picked.
+  const sug = legSuggestion(legIx);
+  if (sug != null)
+    h += `<div class="nonav">
+      <div class="sbody">Your location looks like ${esc(DATA.route.legs[sug].name)}, not the
+        leg you have open.</div>
+      <div class="actions"><button data-leg="${sug}">Show that leg</button></div>
+    </div>`;
 
   if (next) {
     const dist = Math.max(0, Math.round(next.mile - here.mile));

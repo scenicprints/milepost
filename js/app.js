@@ -10,7 +10,7 @@ import { resolveRoads } from './route.js';
 import { setSkin } from './skin.js';
 
 const TABS = [
-  { id: 'next',  label: 'Next',  render: () => ui.renderNext() },
+  { id: 'next',  label: 'Next',  render: i => ui.renderNext(i) },
   { id: 'route', label: 'Route', render: ui.renderRoute },
   { id: 'map',   label: 'Map',   render: ui.renderMap },
   // Days is gone — Kevin: it was redundant with Dates, which now carries the
@@ -27,7 +27,20 @@ const TABS = [
 ];
 
 let tab = 'route';
-let legIx = 0;
+// Which leg the screens show. HIS CHOICE, and it outlives a restart —
+// Kevin: *"It should be in the order of what I select."* Per phone, like the
+// skin and the gym overlay, so it never syncs: Ada can read a different leg.
+const LEG_KEY = 'milepost.leg';
+let legIx = (() => {
+  try {
+    const n = Number(localStorage.getItem(LEG_KEY));
+    return Number.isInteger(n) && n >= 0 && n <= 2 ? n : 0;
+  } catch (_) { return 0; }
+})();
+function setLeg(n) {
+  legIx = n;
+  try { localStorage.setItem(LEG_KEY, String(n)); } catch (_) {}
+}
 const isMap = t => t === 'map' || t === 'wx';
 let sheet = null;          // null | { kind: 'place', id } | { kind: 'trip' }
 
@@ -589,7 +602,7 @@ document.addEventListener('click', e => {
   if (r) { store.setRoute(r.dataset.rleg, r.dataset.route); return; }
 
   const g = e.target.closest('[data-leg]');
-  if (g) { legIx = Number(g.dataset.leg); sheet = null; ui.resetTf(); draw(); return; }
+  if (g) { setLeg(Number(g.dataset.leg)); sheet = null; ui.resetTf(); draw(); return; }
 
   const tg = e.target.closest('[data-toggle]');
   if (tg) { store.toggle(tg.dataset.toggle); return; }

@@ -17,6 +17,13 @@ agent, or a new Claude account, can continue without losing the thread.
 
 ## State
 
+**The leg on screen is the one Kevin picks, everywhere (session 80).** The
+selector drives Route, Map, Dates, Weather AND Next, and the choice persists
+per phone (`milepost.leg`). GPS no longer chooses the leg — it only says how
+far along the chosen one you are, and offers a switch when it disagrees. Do
+not put location back in charge of leg choice: it cannot tell leg 1's last
+mile from leg 2's first, because they are the same coordinate.
+
 **NEW JERSEY IS OFF. Leg 2 is North Carolina to Houston, and that is the only
 leg 2 (session 76).** Kevin: *"We are no longer going to New Jersey. It is now
 the trip from North Carolina to Houston. There is already a trip planned for
@@ -465,6 +472,58 @@ Android Auto is no.
 ---
 
 ## Session log
+
+**Session 80** — The leg is HIS pick, not the GPS's. 1.65.0.
+
+Kevin, from North Carolina at Christmas: *"I don't know why it is set so that
+it is based off my location. It should be in the order of what I select."*
+
+**He is right, and the old comment did not cover his case.** `whereNow()`
+chose the leg by projecting onto all three roads and taking the closest, and
+the header comment defends that against a DATE-based guess ("one snow day at
+Flagstaff and every date after it is wrong"). Manual selection is a third
+option that argument says nothing about. What it cost him: leg 1 ENDS on the
+coordinate `leg2-plan` starts from, so parked at the Mooresville pickup the
+two roads differ by a tenth of a mile, the tie-break fell to trip order, and
+Next sat on leg 1 with no way to say otherwise — session 79's own tie-break
+working exactly as written and still giving the wrong answer, because the
+question was wrong.
+
+**The split that fixes it: which leg is a CHOICE, where on it is a
+measurement.** `whereNow(legIx)` now takes the selected leg and projects the
+position onto that road alone, so GPS still answers "how far along, how far
+to go, what is next" and no longer answers "which leg". The leg selector
+renders on Next in both looks (the ROAD picker deliberately does not — that
+is a planning choice, not a driving one), and `legIx` persists in
+localStorage under `milepost.leg`, per phone like the skin and the gym
+overlay, so it never syncs and Ada can read her own leg. It used to reset to
+leg 1 on every app start.
+
+**`whereAmI()` keeps its job and loses its authority.** It still walks all
+three roads with session 79's tie-break, and still answers the Trip tab's
+"where are we" line, which is a whole-trip question. It now also feeds
+`legSuggestion(legIx)`: where the GPS is clearly on another leg — not a tie,
+and inside 60 miles of that road — Next offers a one-tap switch. Offered,
+never taken.
+
+**Verified in the running app**, both looks, with a faked GPS: the selector
+is on Next; picking Houston at the Mooresville coordinate shows leg 2 and the
+GPS does not pull it back; the pick survives a reload; the Route tab agrees;
+and a GPS in Georgia with leg 1 open leaves leg 1 on screen and offers the
+switch. Twelve checks, no console errors. The leg 2 screen reads 1,127 miles
+to go with Falls Park 133 ahead, which is `leg2-plan`.
+
+**Found, NOT fixed, and it predates this session:** `node
+tools/bundle-artifact.mjs` has been failing its own module audit since the
+New look landed. `skin.js`, `ui-new.js`, `drivers.js` and `alerts.js` are in
+neither `MODULES` nor `DESK_ONLY`, so the audit refuses to build —
+sessions 75, 77 and 78 added them and never registered them. Confirmed
+against HEAD before this session's edits. **The live app is unaffected**
+(`index.html` loads the real modules; only the publish-an-artifact path is
+dead), but PLAN.md's "to show someone the app, run tools/bundle-artifact.mjs"
+does not currently work. Fixing it means slotting four names into `MODULES`
+in dependency order, which is the exact trap session 48 documented, so it
+wants its own pass.
 
 **Session 79** — Next said leg 3 while the phone was in the middle of leg 1. 1.64.1.
 

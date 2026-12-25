@@ -16,7 +16,7 @@ import * as syncmod from './sync.js';
 import { VERSION } from './version.js';
 import { skin } from './skin.js';
 import {
-  data, realDays, realTotals, legRoute, selected, whereNow, whereAmI, lodgingFor, hasPosition,
+  data, realDays, realTotals, legRoute, selected, whereNow, whereAmI, legSuggestion, lodgingFor, hasPosition,
   depOf, depKey, kindNow, wxBand, wxGlyph, drawerOpen, hasSky, skyOn, hasGyms, gymLayerOn, dayGyms, ttOpen, ttClose,
   dueFor, dueText, dueShort, plansFor, timetable, drivers, dayAlerts, alertText, soonAlerts,
 } from './ui.js';
@@ -60,7 +60,7 @@ export function renderHead(legIx, tab) {
       <div class="n-title">${title}</div>
       <div class="n-sub">${d} days · ${mi(m)} miles · three legs</div></div>`;
   }
-  const li = tab === 'next' ? whereNow().legIx : legIx;
+  const li = legIx;
   const rt = legRoute(li);
   const t = realTotals(rt);
   const slim = tab === 'map';
@@ -68,14 +68,14 @@ export function renderHead(legIx, tab) {
     <div class="n-kicker">${tab === 'next' ? 'On the road · ' : ''}Leg ${li + 1} of 3</div>
     <div class="n-title">${esc(legs[li].name)}</div>
     ${slim ? '' : `<div class="n-sub">${mi(t.miles)} mi · ${t.days} ${t.days === 1 ? 'day' : 'days'} · ${t.stops} stops</div>`}
-    ${tab === 'next' ? '' : `<div class="n-legs">${legs.map((l, i) =>
-      `<button data-leg="${i}" aria-selected="${i === li}">${esc(legShort(i))}</button>`).join('')}</div>`}
+    <div class="n-legs">${legs.map((l, i) =>
+      `<button data-leg="${i}" aria-selected="${i === li}">${esc(legShort(i))}</button>`).join('')}</div>
   </div>`;
 }
 
 // ================================================================== today
-export function renderNext() {
-  const here = whereNow();
+export function renderNext(legIx = 0) {
+  const here = whereNow(legIx);
   const rt = here.route;
   const days = realDays(rt);
   const day = days.find(d => here.mile >= d.startMile - 1 && here.mile <= d.endMile + 1) || days[0];
@@ -94,6 +94,12 @@ export function renderNext() {
   if (!hasPosition())
     h += `<button class="n-banner" data-watch>${I.loc}<span><b>Location is off.</b> Distances are counted from
       the first place you haven't marked seen.</span><em>Turn on</em></button>`;
+
+  // Offered, not taken: the leg on screen is the one he picked.
+  const sug = legSuggestion(legIx);
+  if (sug != null)
+    h += `<button class="n-banner" data-leg="${sug}">${I.loc}<span><b>You look like you're on
+      ${esc(data().route.legs[sug].name)}.</b> This is the leg you have open.</span><em>Switch</em></button>`;
 
   if (next) {
     const dist = Math.max(0, Math.round(next.mile - here.mile));
