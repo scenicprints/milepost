@@ -17,6 +17,10 @@ agent, or a new Claude account, can continue without losing the thread.
 
 ## State
 
+**Legs fold on Dates as well as days (session 82).** Same
+`milepost.calfold` Set, leg ids under a `leg:` prefix. Classic grew a
+`.cleg` header to hang it on, which it never had.
+
 **Days on Dates fold, and the fold is remembered (session 81).** Tap a day's
 head; `milepost.calfold` holds the shut ones by date, per phone. Warnings
 stay visible when a day is folded — keep it that way.
@@ -476,6 +480,48 @@ Android Auto is no.
 ---
 
 ## Session log
+
+**Session 82** — Legs fold too. 1.67.0.
+
+Kevin, straight after the day folds: *"On top of that, I need a collapsible
+leg."* Once a leg is behind you it should be out of the way, not scrolled
+past.
+
+**Tap a leg's header and its days go.** Folded, the header still carries the
+leg name, its span, how many days and how many miles — enough to know what
+is in there before you open it. Leg ids live in the SAME `milepost.calfold`
+Set as the day folds, under a `leg:` prefix, so there is one store and one
+save; a date key cannot collide with one.
+
+**Classic needed a leg header before it could have one.** Its calendar is a
+flat run of dates with a month rule and a per-day `ctag` — nothing said where
+a leg began. A `.cleg` button is now emitted at each leg's first day, folded
+or not, which is both the fold control and the thing that was missing.
+
+**Two things the flat list made fiddly, both handled:**
+- **Stranded month labels.** The month rule was printed for every date before
+  anything under it was known. Folding January's only leg left "JANUARY 2027"
+  over nothing. The label is now held in `pending` and flushed by the first
+  row that actually shows.
+- **Blank squares inside a folded leg.** A date in the leg's span with no day
+  on it used to render a bare date number under the folded header. Those are
+  skipped while the leg is shut. Parked days BETWEEN legs stay — they are one
+  line each and they say where you are.
+
+**The New look already had leg sections**, so the control went into the
+existing head beside "Change". That button sits inside a `<summary>`, so
+`app.js` calls `preventDefault()` on it: without that, one tap would fold the
+leg AND open the departure editor underneath. There is a test for exactly
+that.
+
+**Scrolling:** with all three legs folded the Classic calendar is 874 px and
+New is 708 px, against 12,820 and 7,967 open. The whole trip on one screen.
+
+**Verified in the running app**, both looks: three controls, folding hides
+that leg's days, the header survives to reopen it, the fold outlives a
+reload, unfolding restores exactly the days that were there, all three
+folded leaves none, no stranded month label in Classic, and the New fold
+leaves the departure editor shut. Seventeen checks, no console errors.
 
 **Session 81** — Days on Dates fold. 1.66.0.
 

@@ -583,6 +583,19 @@ document.addEventListener('click', e => {
     return;
   }
 
+  // A whole leg folds away. In the New look this button lives inside a
+  // <summary>, so without preventDefault the same tap would also open the
+  // departure editor underneath it.
+  const cl = e.target.closest('[data-calleg]');
+  if (cl) {
+    e.preventDefault();
+    const y = $scroll.scrollTop;
+    ui.toggleLegFold(cl.dataset.calleg);
+    draw();
+    $scroll.scrollTop = Math.min(y, $scroll.scrollHeight);
+    return;
+  }
+
   const cf = e.target.closest('[data-calfold]');
   if (cf) {
     ui.setAllFolds(ui.foldableDays(), cf.dataset.calfold === 'all');

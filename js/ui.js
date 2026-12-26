@@ -589,6 +589,17 @@ const saveFolds = () => {
   try { localStorage.setItem(FOLD_KEY, JSON.stringify([...folded])); } catch (_) {}
 };
 export const isFolded = key => folded.has(key);
+/// A whole leg folds too — Kevin: *"I need a collapsible leg."* Once a leg is
+/// driven you want it out of the way, not scrolled past. Legs live in the
+/// same Set under a `leg:` prefix, so there is one store and one save; a date
+/// key can never collide with one.
+const legKey = legId => 'leg:' + legId;
+export const isLegFolded = legId => folded.has(legKey(legId));
+export function toggleLegFold(legId) {
+  const k = legKey(legId);
+  if (folded.has(k)) folded.delete(k); else folded.add(k);
+  saveFolds();
+}
 export function toggleFold(key) {
   if (folded.has(key)) folded.delete(key); else folded.add(key);
   saveFolds();
@@ -773,6 +784,8 @@ const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'S
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
              'August', 'September', 'October', 'November', 'December'];
 const longDate = d => `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
+/// "26 Dec" — for a folded leg's one-line span.
+const dshortUTC = d => `${d.getUTCDate()} ${MON[d.getUTCMonth()].slice(0, 3)}`;
 const shortDate = d => `${WD[d.getUTCDay()].slice(0, 3)} ${d.getUTCDate()} ${MON[d.getUTCMonth()].slice(0, 3)}`;
 
 // The Days tab is gone — Kevin's call: one leg of days was redundant once
@@ -890,12 +903,47 @@ export function renderCalendar() {
     h += `<div class="calfold"><button data-calfold="${openCount ? 'all' : 'none'}">${
       openCount ? 'Collapse every day' : 'Open every day'}</button></div>`;
 
-  let month = '';
+  // What a folded leg says about itself: its span, its days and its miles.
+  const legSum = new Map();
+  for (const e of byDate.values()) {
+    if (e.kind !== 'drive') continue;
+    const a = legSum.get(e.leg.id) || { days: 0, miles: 0, first: e.d.date, last: e.d.date, leg: e.leg, li: e.li };
+    a.days++; a.miles += e.d.miles;
+    if (e.d.date < a.first) a.first = e.d.date;
+    if (e.d.date > a.last) a.last = e.d.date;
+    legSum.set(e.leg.id, a);
+  }
+
+  // The month label is held back until something under it is actually shown,
+  // or folding a leg would strand "JANUARY 2027" above nothing.
+  let month = '', pending = '', curLeg = null;
+  const flushMonth = () => { if (pending) { h += `<div class="calmon">${esc(pending)}</div>`; pending = ''; } };
+
   for (let t = first.valueOf(); t <= last.valueOf(); t += 86400000) {
     const dt = new Date(t), key = dt.toISOString().slice(0, 10);
     const e = byDate.get(key);
     const mn = MON[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear();
-    if (mn !== month) { month = mn; h += `<div class="calmon">${esc(month)}</div>`; }
+    if (mn !== month) { month = mn; pending = mn; }
+
+    // A leg's own header, at its first day, whether or not it is folded —
+    // folded, it is the only way back in.
+    if (e && e.kind === 'drive' && e.leg.id !== curLeg) {
+      curLeg = e.leg.id;
+      const a = legSum.get(e.leg.id);
+      const shut = isLegFolded(e.leg.id);
+      flushMonth();
+      h += `<button class="cleg${shut ? ' folded' : ''}" data-calleg="${esc(e.leg.id)}" aria-expanded="${!shut}">
+        <span class="clegn">${esc(e.leg.name)}<span class="cchev">${shut ? '+' : '−'}</span></span>
+        <span class="clegm">${esc(dshortUTC(a.first))} – ${esc(dshortUTC(a.last))} · ${a.days} ${a.days === 1 ? 'day' : 'days'} · ${Math.round(a.miles).toLocaleString()} mi</span>
+      </button>`;
+    }
+    if (e && e.kind === 'drive' && isLegFolded(e.leg.id)) continue;
+    // A blank square inside a folded leg's span belongs to that leg's stretch
+    // of calendar, so it goes with it. Without this a folded leg leaves bare
+    // date numbers hanging under its own header.
+    if (!e && [...legSum.values()].some(a =>
+        isLegFolded(a.leg.id) && t >= a.first.valueOf() && t <= a.last.valueOf())) continue;
+    flushMonth();
 
     const wd = WD[dt.getUTCDay()], dnum = dt.getUTCDate();
     if (!e) { h += `<div class="cday empty"><div class="cdate"><b>${dnum}</b>

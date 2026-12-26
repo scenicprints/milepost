@@ -19,7 +19,7 @@ import {
   data, realDays, realTotals, legRoute, selected, whereNow, whereAmI, legSuggestion, lodgingFor, hasPosition,
   depOf, depKey, kindNow, wxBand, wxGlyph, drawerOpen, hasSky, skyOn, hasGyms, gymLayerOn, dayGyms, ttOpen, ttClose,
   dueFor, dueText, dueShort, plansFor, timetable, drivers, dayAlerts, alertText, soonAlerts,
-  isFolded, foldableDays,
+  isFolded, foldableDays, isLegFolded,
 } from './ui.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -281,11 +281,17 @@ export function renderCalendar() {
       if (gap > 0) h += `<div class="n-parked">${I.pin}<span>Parked in <b>${esc(prev.where)}</b> for ${gap} ${gap === 1 ? 'day' : 'days'}</span></div>`;
     }
     ends.push({ date: last, where: rt.waypoints[rt.waypoints.length - 1].name });
-    h += `<section class="n-legsec leg${li}">
+    const legShut = isLegFolded(leg.id);
+    const legMiles = D.reduce((a, d) => a + d.miles, 0);
+    h += `<section class="n-legsec leg${li}${legShut ? ' folded' : ''}">
       <details class="n-leghead" data-nday="dep-${li}"${opened.has('dep-' + li) ? ' open' : ''}>
         <summary><span class="n-legbar"></span><div><b>${esc(leg.name)}</b>
-          <small>${esc(dshort(first))} – ${esc(dshort(last))} · ${D.length} ${D.length === 1 ? 'day' : 'days'} · leaves ${esc(dep.at)}</small></div>
+          <small>${esc(dshort(first))} – ${esc(dshort(last))} · ${D.length} ${D.length === 1 ? 'day' : 'days'} · ${
+            legShut ? `${mi(legMiles)} mi` : `leaves ${esc(dep.at)}`}</small></div>
+          <button class="n-legfold" type="button" data-calleg="${esc(leg.id)}" aria-expanded="${!legShut}"
+            aria-label="${legShut ? 'Show' : 'Hide'} this leg's days">${legShut ? '+' : '−'}</button>
           <em>Change</em></summary>${editor}</details>`;
+    if (legShut) { h += '</section>'; return; }
     D.forEach((d, di) => {
       const id = isoOf(d.date) + '-' + li + '-' + di;
       const p = plans[di];
