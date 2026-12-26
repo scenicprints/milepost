@@ -17,6 +17,10 @@ agent, or a new Claude account, can continue without losing the thread.
 
 ## State
 
+**Days on Dates fold, and the fold is remembered (session 81).** Tap a day's
+head; `milepost.calfold` holds the shut ones by date, per phone. Warnings
+stay visible when a day is folded — keep it that way.
+
 **The leg on screen is the one Kevin picks, everywhere (session 80).** The
 selector drives Route, Map, Dates, Weather AND Next, and the choice persists
 per phone (`milepost.leg`). GPS no longer chooses the leg — it only says how
@@ -472,6 +476,44 @@ Android Auto is no.
 ---
 
 ## Session log
+
+**Session 81** — Days on Dates fold. 1.66.0.
+
+Kevin, on the road: *"Under dates, I want to be able to collapse days. This
+way I don't have to keep scrolling so far."* Twenty days of arrive-and-leave
+rows is 12,800 px of Classic calendar on a 390-pt phone.
+
+**Tap a day's head to fold it.** The whole head is the hit target — this is
+used in a moving car, so the +/− is a sign and the button is everything
+around it. A folded day keeps the date, the leg and day number, where it runs
+from and to, the hour out and in, the miles, the driving and stopped time,
+and a count of its stops. Only the timetable, the who-drives line and the
+weather band go away.
+
+**Warnings are NOT foldable, deliberately.** The National Weather Service
+line and the winter watch sit between the head and the foldable block, so a
+collapsed day still shows "Flagstaff 02:34, in the dark and before the
+plows". A fold that could hide a storm warning would be a trap.
+
+**One state, both looks, remembered.** `folded` in `ui.js` is a Set of date
+strings in localStorage under `milepost.calfold`, with `isFolded`,
+`toggleFold`, `setAllFolds` and `foldableDays`. Per phone like the skin, the
+gym overlay and the leg, so it never syncs — which day Ada has open is her
+business. Keyed by DATE rather than by day number, so a replan that
+renumbers the days does not scramble which ones are shut. A "Collapse every
+day / Open every day" button sits under the calendar summary in both looks.
+
+**Scrolling, which is the whole point:** all folded, Classic goes from
+12,820 px to 2,543 px (80% less) and New from 7,967 px to 2,731 px (66%).
+Folding a single day holds `scrollTop`, because collapsing only shrinks the
+page BELOW the head you tapped, so that head stays under your thumb;
+collapse-all returns to the top, where the only meaningful position is.
+
+**Verified in the running app**, both looks, with placeholder departures set
+in device state (never in this repo): headers tap, one day folds, the fold
+survives a reload, collapse-all and open-all both work and the button
+relabels itself, and a folded day still names its run and its warnings.
+Eighteen checks, no console errors.
 
 **Session 80** — The leg is HIS pick, not the GPS's. 1.65.0.
 

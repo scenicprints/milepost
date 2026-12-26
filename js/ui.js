@@ -566,6 +566,52 @@ export const setGymLayer = v => {
   gymLayer = !!v;
   try { localStorage.setItem('milepost.gyms', gymLayer ? '1' : '0'); } catch (_) {}
 };
+// ------------------------------------------------- folding days on Dates
+//
+// Kevin: *"Under dates, I want to be able to collapse days. This way I don't
+// have to keep scrolling so far."* Seventeen days of arrive-and-leave rows is
+// a lot of thumb when you want one of them.
+//
+// A folded day keeps its date, its leg, where it runs from and to, the hour
+// out and in, the miles — and **every warning**. Only the timetable, the
+// driver line and the weather band go away. A fold that hid a storm warning
+// would be a trap, so warnings are not foldable.
+//
+// Per phone, like the skin and the gym overlay: never synced, because which
+// day Ada has open is her business. Keyed by date string, so the set survives
+// a replan that renumbers the days.
+const FOLD_KEY = 'milepost.calfold';
+let folded = (() => {
+  try { return new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || '[]')); }
+  catch (_) { return new Set(); }
+})();
+const saveFolds = () => {
+  try { localStorage.setItem(FOLD_KEY, JSON.stringify([...folded])); } catch (_) {}
+};
+export const isFolded = key => folded.has(key);
+export function toggleFold(key) {
+  if (folded.has(key)) folded.delete(key); else folded.add(key);
+  saveFolds();
+}
+/// Every day on the calendar that CAN fold: the dated driving days of every
+/// leg. Parked days and empty squares have nothing to hide.
+export function foldableDays() {
+  const out = [];
+  DATA.route.legs.forEach((leg, li) => {
+    const rt = legRoute(li);
+    if (!depOf(rt).date) return;
+    for (const d of realDays(rt)) out.push(d.date.toISOString().slice(0, 10));
+  });
+  return out;
+}
+
+/// All or nothing, for the button at the top of the calendar.
+export function setAllFolds(keys, on) {
+  if (on) for (const k of keys) folded.add(k);
+  else for (const k of keys) folded.delete(k);
+  saveFolds();
+}
+
 /// The clubs on one leg, which is all the map shows at a time.
 const gymsFor = legId => gymList().filter(g => g.leg === legId);
 
@@ -837,6 +883,13 @@ export function renderCalendar() {
     <div><b>${[...byDate.values()].filter(x => x.kind === 'stay').length}</b><span>parked up</span></div>
   </div>`;
 
+  // Every day that can fold, so the button at the top can do them at once.
+  const foldKeys = [...byDate.entries()].filter(([, e]) => e.kind === 'drive').map(([k]) => k);
+  const openCount = foldKeys.filter(k => !isFolded(k)).length;
+  if (foldKeys.length)
+    h += `<div class="calfold"><button data-calfold="${openCount ? 'all' : 'none'}">${
+      openCount ? 'Collapse every day' : 'Open every day'}</button></div>`;
+
   let month = '';
   for (let t = first.valueOf(); t <= last.valueOf(); t += 86400000) {
     const dt = new Date(t), key = dt.toISOString().slice(0, 10);
@@ -858,13 +911,19 @@ export function renderCalendar() {
     const { d, di, n, leg, rt } = e;
     const rows = d.rows.filter(r => r.kind !== 'bed');
     const bed = d.rows.find(r => r.kind === 'bed');
-    h += `<div class="cday drive">
+    const fold = isFolded(key);
+    // The whole head is the hit target, not a small chevron: this is used in
+    // a moving car. The chevron is a sign, with the real button around it.
+    h += `<div class="cday drive${fold ? ' folded' : ''}">
       <div class="cdate"><b>${dnum}</b><span>${esc(wd.slice(0, 3))}</span></div>
       <div class="cbody">
-        <div class="ctag">${esc(leg.short || SHORT[e.li])} · day ${di + 1} of ${n}</div>
-        <div class="cwhere">${esc(d.from.name)} → ${esc(d.overnight.name)}</div>
-        <div class="cmeta">out ${esc(d.startAt || '')}${d.arriveAt ? ' · in ' + esc(d.arriveAt) : ''} · ${Math.round(d.miles).toLocaleString()} mi
-          · ${fmtHours(d.driveMins)} driving${d.stopMins ? ' · ' + fmtHours(d.stopMins) + ' stopped' : ''}</div>
+        <button class="cfold" data-calday="${esc(key)}" aria-expanded="${!fold}">
+          <div class="ctag">${esc(leg.short || SHORT[e.li])} · day ${di + 1} of ${n}<span class="cchev">${fold ? '+' : '−'}</span></div>
+          <div class="cwhere">${esc(d.from.name)} → ${esc(d.overnight.name)}</div>
+          <div class="cmeta">out ${esc(d.startAt || '')}${d.arriveAt ? ' · in ' + esc(d.arriveAt) : ''} · ${Math.round(d.miles).toLocaleString()} mi
+            · ${fmtHours(d.driveMins)} driving${d.stopMins ? ' · ' + fmtHours(d.stopMins) + ' stopped' : ''}${
+            fold ? ' · ' + timetable(d, di === n - 1).filter(t => t.kind !== 'gym').length + ' stops' : ''}</div>
+        </button>
         ${dayAlerts(e.li, di).map(a => `<div class="cwarn nws">${esc(alertText(a))}</div>`).join('')}
         ${d.risks.length ? `<div class="cwarn">Winter watch — ${d.risks.map(r =>
           esc(r.name + (r.atLabel ? ' ' + r.atLabel : '')
@@ -872,6 +931,7 @@ export function renderCalendar() {
                : r.dark ? ', in the dark'
                : r.early ? `, before the plows clear it at ${r.plowedBy}` : ''))
         ).join(' · ')}</div>` : ''}
+        <div class="cfoldable">
         <div class="ctt">
           <div class="ctth"><span>Arrive</span><span>Leave</span><span></span></div>
           ${timetable(d, di === n - 1).map(t => `<${ttOpen(t)} class="cttr ${t.kind}">
@@ -888,6 +948,7 @@ export function renderCalendar() {
             ${p.long ? `<div class="cwarn">Long day: ${esc(p.reasons.join(' · '))}</div>` : ''}`;
         })()}
         ${wxBand(d, rt)}
+        </div>
       </div></div>`;
   }
   return h + '</div>';

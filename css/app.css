@@ -504,6 +504,21 @@ input, textarea { font: inherit; color: inherit; }
 .cday.stay .cwhere { color: var(--ink2); }
 .cmeta { font-family: var(--mono); font-size: 11px; color: var(--ink2); margin-top: 5px;
   font-variant-numeric: tabular-nums; }
+/* Folding a day. The head is a plain button filling the column, because this
+   is tapped in a moving car; the +/- is a sign, not the target. Hierarchy
+   from weight and space, so no chrome is added beyond the mark itself. */
+.cfold { display: block; width: 100%; text-align: left; background: none;
+  border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+.cfold .ctag { display: flex; justify-content: space-between; align-items: baseline; }
+.cchev { font-family: var(--mono); font-size: 14px; color: var(--ink2);
+  letter-spacing: 0; padding-left: 10px; }
+.cday.folded .cfoldable { display: none; }
+.calfold { padding: 9px 0 2px; }
+.calfold button { background: none; border: 0; padding: 0; cursor: pointer;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink2); }
+
 .cnote { font-size: 13px; color: var(--ink2); margin-top: 3px; }
 .cwarn { font-family: var(--mono); font-size: 11px; color: var(--signal); margin-top: 6px; }
 

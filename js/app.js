@@ -571,6 +571,26 @@ document.addEventListener('click', e => {
     return;
   }
 
+  // Folding a day on Dates. Collapsing shrinks the page BELOW the header you
+  // tapped, so holding scrollTop leaves that header exactly where your thumb
+  // found it. Collapse-all changes everything, so that one goes to the top.
+  const cd = e.target.closest('[data-calday]');
+  if (cd) {
+    const y = $scroll.scrollTop;
+    ui.toggleFold(cd.dataset.calday);
+    draw();
+    $scroll.scrollTop = y;
+    return;
+  }
+
+  const cf = e.target.closest('[data-calfold]');
+  if (cf) {
+    ui.setAllFolds(ui.foldableDays(), cf.dataset.calfold === 'all');
+    draw();
+    $scroll.scrollTop = 0;
+    return;
+  }
+
   const gt = e.target.closest('[data-gymlayer]');
   if (gt) {
     // The gym overlay, handled exactly like SKY: flip it and repaint the

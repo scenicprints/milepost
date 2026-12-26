@@ -19,6 +19,7 @@ import {
   data, realDays, realTotals, legRoute, selected, whereNow, whereAmI, legSuggestion, lodgingFor, hasPosition,
   depOf, depKey, kindNow, wxBand, wxGlyph, drawerOpen, hasSky, skyOn, hasGyms, gymLayerOn, dayGyms, ttOpen, ttClose,
   dueFor, dueText, dueShort, plansFor, timetable, drivers, dayAlerts, alertText, soonAlerts,
+  isFolded, foldableDays,
 } from './ui.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -252,6 +253,11 @@ function dayWx(d) {
 export function renderCalendar() {
   const legs = data().route.legs;
   let h = '<div class="n-page">';
+  const keys = foldableDays();
+  const anyOpen = keys.some(k => !isFolded(k));
+  if (keys.length)
+    h += `<div class="n-foldall"><button data-calfold="${anyOpen ? 'all' : 'none'}">${
+      anyOpen ? 'Collapse every day' : 'Open every day'}</button></div>`;
   const ends = [];
   legs.forEach((leg, li) => {
     const rt = legRoute(li);
@@ -283,8 +289,9 @@ export function renderCalendar() {
     D.forEach((d, di) => {
       const id = isoOf(d.date) + '-' + li + '-' + di;
       const p = plans[di];
-      h += `<div class="n-dcard">
-        <div class="n-dtop">
+      const fold = isFolded(isoOf(d.date));
+      h += `<div class="n-dcard${fold ? ' folded' : ''}">
+        <button class="n-dtop" data-calday="${esc(isoOf(d.date))}" aria-expanded="${!fold}">
           <span class="n-dd"><b>${d.date.getUTCDate()}</b><small>${WD[d.date.getUTCDay()]}</small></span>
           <span class="n-dmain"><b>${esc(d.from.name)} → ${esc(d.overnight.name)}</b>
             <small>${mi(d.miles)} mi · ${fmtHours(d.driveMins)} driving${d.stopMins ? ` · ${fmtHours(d.stopMins)} stopped` : ''}</small>
@@ -292,7 +299,8 @@ export function renderCalendar() {
             ${d.risks.length ? `<span class="n-flag">${I.warn}Winter watch · ${esc(d.risks.map(r => r.name + (r.atLabel ? ' ' + r.atLabel : '') + (r.dark ? ', dark' : '') + (r.early ? ', before plows' : '')).join(' · '))}</span>` : ''}
             ${p && p.long ? `<span class="n-flag long">${I.warn}Long day: ${esc(p.reasons.join(' · '))}</span>` : ''}</span>
           ${dayWx(d)}
-        </div>
+          <span class="n-dchev">${fold ? '+' : '−'}</span>
+        </button>
         <div class="n-tt">
           <div class="n-tth"><span>Arrive</span><span>Leave</span><span></span></div>
           ${timetable(d, di === D.length - 1).map(t => `<${ttOpen(t)} class="n-ttr ${t.kind}">
