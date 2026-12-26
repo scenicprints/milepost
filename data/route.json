@@ -1714,6 +1714,251 @@
           ]
         },
         {
+          "id": "leg2-dallas",
+          "name": "The Dallas run",
+          "road": "I-85 to Atlanta, I-20 to Dallas, then I-45 south",
+          "character": "The inland run, but it stays on I-20 past Marshall all the way to Dallas before turning south.",
+          "why": "Everything the inland run has — Birmingham, Vicksburg, Caddo Lake — plus Longview and Dallas, and coming down I-45 it picks up the Sam Houston statue and La Chavala Linda.",
+          "costs": "About 170 miles longer than cutting south at Marshall, and it drives the Dallas–Houston stretch that the leg home already covers.",
+          "waypoints": [
+            {
+              "name": "Mooresville",
+              "state": "NC",
+              "ll": [
+                35.585,
+                -80.81
+              ],
+              "tz": -5
+            },
+            {
+              "name": "Charlotte",
+              "state": "NC",
+              "ll": [
+                35.227,
+                -80.843
+              ],
+              "tz": -5,
+              "urban": true,
+              "road": "I-85 NC/SC",
+              "limit": 70
+            },
+            {
+              "name": "Gastonia",
+              "state": "NC",
+              "ll": [
+                35.262,
+                -81.187
+              ],
+              "tz": -5,
+              "road": "I-85 NC/SC",
+              "limit": 70
+            },
+            {
+              "name": "Spartanburg",
+              "state": "SC",
+              "ll": [
+                34.95,
+                -81.932
+              ],
+              "tz": -5,
+              "road": "I-85 NC/SC",
+              "limit": 70
+            },
+            {
+              "name": "Greenville",
+              "state": "SC",
+              "ll": [
+                34.853,
+                -82.394
+              ],
+              "tz": -5,
+              "urban": true,
+              "road": "I-85 NC/SC",
+              "limit": 70
+            },
+            {
+              "name": "Commerce",
+              "state": "GA",
+              "ll": [
+                34.204,
+                -83.457
+              ],
+              "tz": -5,
+              "road": "I-85 NC/SC",
+              "limit": 70
+            },
+            {
+              "name": "Atlanta",
+              "state": "GA",
+              "ll": [
+                33.749,
+                -84.388
+              ],
+              "elev": 1050,
+              "risk": "ice",
+              "note": "Atlanta ices rarely but completely. If a storm is named, wait it out rather than creep through it.",
+              "tz": -5,
+              "urban": true,
+              "road": "I-85 NC/SC",
+              "limit": 70
+            },
+            {
+              "name": "Birmingham",
+              "state": "AL",
+              "ll": [
+                33.519,
+                -86.81
+              ],
+              "tz": -6,
+              "urban": true,
+              "road": "I-20 AL/MS",
+              "limit": 70
+            },
+            {
+              "name": "Meridian",
+              "state": "MS",
+              "ll": [
+                32.364,
+                -88.704
+              ],
+              "tz": -6,
+              "road": "I-20 AL/MS",
+              "limit": 70
+            },
+            {
+              "name": "Jackson",
+              "state": "MS",
+              "ll": [
+                32.299,
+                -90.185
+              ],
+              "tz": -6,
+              "urban": true,
+              "road": "I-20 AL/MS",
+              "limit": 70
+            },
+            {
+              "name": "Vicksburg",
+              "state": "MS",
+              "ll": [
+                32.353,
+                -90.878
+              ],
+              "tz": -6,
+              "road": "I-20 AL/MS",
+              "limit": 70
+            },
+            {
+              "name": "Monroe",
+              "state": "LA",
+              "ll": [
+                32.51,
+                -92.119
+              ],
+              "tz": -6,
+              "road": "I-20 AL/MS",
+              "limit": 70
+            },
+            {
+              "name": "Shreveport",
+              "state": "LA",
+              "ll": [
+                32.515,
+                -93.747
+              ],
+              "tz": -6,
+              "urban": true,
+              "road": "I-20 AL/MS",
+              "limit": 70
+            },
+            {
+              "name": "Marshall",
+              "state": "TX",
+              "ll": [
+                32.545,
+                -94.367
+              ],
+              "tz": -6,
+              "road": "I-20 TX",
+              "limit": 75
+            },
+            {
+              "name": "Longview",
+              "state": "TX",
+              "ll": [
+                32.5007,
+                -94.7405
+              ],
+              "tz": -6,
+              "road": "I-20 TX",
+              "limit": 75,
+              "miles": 25
+            },
+            {
+              "name": "Dallas",
+              "state": "TX",
+              "ll": [
+                32.777,
+                -96.797
+              ],
+              "tz": -6,
+              "urban": true,
+              "road": "I-20 TX",
+              "limit": 75,
+              "miles": 130
+            },
+            {
+              "name": "Corsicana",
+              "state": "TX",
+              "ll": [
+                32.095,
+                -96.469
+              ],
+              "tz": -6,
+              "road": "I-45 TX",
+              "limit": 75,
+              "miles": 55
+            },
+            {
+              "name": "Centerville",
+              "state": "TX",
+              "ll": [
+                31.259,
+                -95.978
+              ],
+              "tz": -6,
+              "road": "I-45 TX",
+              "limit": 75,
+              "miles": 72
+            },
+            {
+              "name": "Huntsville",
+              "state": "TX",
+              "ll": [
+                30.723,
+                -95.551
+              ],
+              "tz": -6,
+              "road": "I-45 TX",
+              "limit": 75,
+              "miles": 48
+            },
+            {
+              "name": "Houston",
+              "state": "TX",
+              "ll": [
+                29.76,
+                -95.37
+              ],
+              "tz": -6,
+              "urban": true,
+              "road": "I-45 TX",
+              "limit": 75,
+              "miles": 70
+            }
+          ]
+        },
+        {
           "id": "leg2-plan",
           "name": "Christmas to New Year",
           "sameRoadAs": "leg2-gulf",

@@ -17,6 +17,15 @@ agent, or a new Claude account, can continue without losing the thread.
 
 ## State
 
+**Leg 2 has a third road: "The Dallas run" (session 83).** `leg2-dallas`,
+1,341 mi, 23 stops. The inland run's road as far as Marshall, TX, then it
+stays on I-20 through Longview to Dallas and comes down I-45. The trip now has
+to call at Dallas before Houston and neither existing road goes near it: the
+Gulf road runs 400 miles south of it, and the inland run turns off at Marshall
+precisely to avoid it. Picks up `la-chavala` and `sam-houston-statue`, until
+now leg 3's alone. **Classic only** — the New look offers no road pickers by
+design, and `CONFIRMED.leg2` still points at `leg2-plan`.
+
 **Legs fold on Dates as well as days (session 82).** Same
 `milepost.calfold` Set, leg ids under a `leg:` prefix. Classic grew a
 `.cleg` header to hang it on, which it never had.
@@ -319,6 +328,10 @@ offline.
 | 2. NC → Houston | **The Gulf Coast** — I-85/65/10, 1,221 mi, 9 stops | **The inland run** — I-20/45, 1,455 mi, 7 stops. Skips New Orleans. |
 | 3. Houston → Modesto | **The desert road** — I-10, 1,898 mi, 16 stops | **Up through Vegas** — 1,960 mi, 16 stops. No LA traffic. |
 
+Leg 2 has a third road as well: **The Dallas run** — I-85/20/45,
+1,341 mi, 23 stops. Same road as the inland run to Marshall, then on to
+Longview and Dallas and south on I-45. Classic only.
+
 ---
 
 ## Winter — the actual design constraint
@@ -480,6 +493,41 @@ Android Auto is no.
 ---
 
 ## Session log
+
+**Session 83** — Leg 2 gains a Dallas road. 1.68.0.
+
+Kevin: *"this is a new option for Leg 2 that I can select."* The trip now has
+to call at Dallas on the way to Houston, and no leg 2 road went anywhere near
+it — the Gulf road is 400 miles south, and the inland run deliberately turns
+south at Marshall to skip the Dallas detour.
+
+Added `leg2-dallas`, "The Dallas run", to `data/route.json`: the inland run's
+waypoints as far as Marshall, then Longview, Dallas, Corsicana, Centerville,
+Huntsville, Houston. The I-45 waypoints carry the same atlas `miles` overrides
+leg 3 already uses for that tarmac (55 / 72 / 48 / 70), so Dallas–Houston
+measures 245 miles on both legs rather than two different numbers off the same
+road. Marshall→Longview is 25, Longview→Dallas 130.
+
+**1,341 mi, 21h 32m, 23 stops**, against 1,127 for the Gulf road and 1,161 for
+the inland run. Every inland stop carries over: inland's only unshared tarmac
+after Marshall is the US-59 run to Houston, and no stop sits on it. Two that
+were leg 3's alone now also sit on a leg 2 road — `la-chavala` in Dallas and
+`sam-houston-statue` in Huntsville.
+
+**Classic only, and that is deliberate.** `skin.js`: the New look shows "only
+the three confirmed plans. No road pickers, no alternatives." So the option
+shows in Classic's `.ways` picker and nowhere else. `CONFIRMED.leg2` was left
+on `leg2-plan` — repointing it would swap the New look's entire leg 2 stop
+set, which is Kevin's call to make, not a side effect of adding a road.
+
+Verified in headless Chromium on both looks, 17/17 passing: the picker offers
+it, it reads selected, Route shows 1,341 mi, both I-45 stops appear, Caddo
+Lake survives, all six tabs render, the choice survives a reload, and the New
+look is untouched. No console errors.
+
+The schedule, the two addresses the Dallas call is built around and the errand
+itself are **not** in the repo and must not go in it — app storage only, per
+the hard constraint.
 
 **Session 82** — Legs fold too. 1.67.0.
 

@@ -22,6 +22,7 @@
         "leg1-south",
         "leg2-gulf",
         "leg2-inland",
+        "leg2-dallas",
         "leg2-plan"
       ],
       "big": true
@@ -1871,6 +1872,7 @@
       "routes": [
         "leg2-gulf",
         "leg2-inland",
+        "leg2-dallas",
         "leg2-plan"
       ],
       "big": true
@@ -1894,7 +1896,8 @@
       "winter": null,
       "routes": [
         "leg2-gulf",
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ]
     },
     {
@@ -1917,6 +1920,7 @@
       "routes": [
         "leg2-gulf",
         "leg2-inland",
+        "leg2-dallas",
         "leg2-plan"
       ]
     },
@@ -1942,6 +1946,7 @@
       "routes": [
         "leg2-gulf",
         "leg2-inland",
+        "leg2-dallas",
         "leg2-plan"
       ],
       "big": true,
@@ -1967,7 +1972,8 @@
       "winter": null,
       "routes": [
         "leg2-gulf",
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "kind": "food"
     },
@@ -1990,7 +1996,8 @@
       "why": "Soul food since 1951, cafeteria line, oxtails and smothered pork chops, and portions that defeat people. Know what you want before you reach the front, the line moves fast and they do not wait on you.",
       "winter": "Closed Monday and Saturday. Open 10:30 to 3:30, lunch only.",
       "routes": [
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "kind": "food"
     },
@@ -2013,7 +2020,8 @@
       "why": "Across the street from the 16th Street Baptist Church and Kelly Ingram Park, where fire hoses and dogs were turned on children in 1963. The museum and those two blocks together do something neither would alone.",
       "winter": "Closed Sunday AND Monday, last entry 4pm. Time the Birmingham day around it.",
       "routes": [
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "big": true
     },
@@ -2037,7 +2045,8 @@
       "why": "Barbecue and soul food together. Smoked chicken with white sauce, catfish, fried green tomatoes, live music some nights. Open seven days, small room, tight parking.",
       "winter": null,
       "routes": [
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "kind": "food"
     },
@@ -2060,7 +2069,8 @@
       "why": "The 47-day siege that split the Confederacy. A 16-mile driving loop runs through the earthworks and monuments, and the USS Cairo, a Union gunboat raised from the river bottom, sits under a shelter halfway around. You barely leave the car.",
       "winter": "Tour road 8:30 to 5, last car in at 4:40. The Cairo museum is open seven days.",
       "routes": [
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "first": true,
       "throughTimeBy": {
@@ -2086,7 +2096,8 @@
       "why": "A flooded cypress forest hung with Spanish moss, and the only natural lake in Texas. Boat tours run through the channels between the trees. It looks like nowhere else on this trip.",
       "winter": "Boat tours need booking and calm weather in winter. From shore it is still worth the look.",
       "routes": [
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "first": true
     },
@@ -2109,7 +2120,8 @@
       "why": "One of the oldest and largest light festivals in the South, centered on the 1901 courthouse. A real town event rather than a ticketed attraction.",
       "winter": "Evening only, and it usually ends around December 28 to 30. Check the dates against the drive before promising it.",
       "routes": [
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ]
     },
     {
@@ -2227,7 +2239,8 @@
       "winter": "Closed Monday, opens 3pm on weekdays. It is a truck, call before driving across town.",
       "routes": [
         "leg2-gulf",
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "kind": "food"
     },
@@ -2251,7 +2264,8 @@
       "winter": "Thursday to Sunday only, and the small room fills fast. Go at an off hour.",
       "routes": [
         "leg2-gulf",
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "big": true,
       "kind": "food"
@@ -2276,7 +2290,8 @@
       "winter": null,
       "routes": [
         "leg2-gulf",
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "kind": "food"
     },
@@ -2301,7 +2316,8 @@
       "winter": "Closed Monday.",
       "routes": [
         "leg2-gulf",
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "kind": "food"
     },
@@ -2325,7 +2341,8 @@
       "winter": null,
       "routes": [
         "leg2-gulf",
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ]
     },
     {
@@ -2348,7 +2365,8 @@
       "winter": "Holiday-week crowds are the worst of the year. Mornings are survivable.",
       "routes": [
         "leg2-gulf",
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ]
     },
     {
@@ -2373,7 +2391,8 @@
         "leg3-i40",
         "leg3-vegas",
         "leg3-canyon",
-        "leg3-plan"
+        "leg3-plan",
+        "leg2-dallas"
       ]
     },
     {
@@ -2423,7 +2442,8 @@
         "leg3-waco",
         "leg3-vegas",
         "leg3-canyon",
-        "leg3-plan"
+        "leg3-plan",
+        "leg2-dallas"
       ],
       "big": true,
       "kind": "food"
@@ -2714,6 +2734,7 @@
       "routes": [
         "leg2-gulf",
         "leg2-inland",
+        "leg2-dallas",
         "leg2-plan"
       ],
       "why": "Georgia has exactly two rest areas on the whole of I-85 and one of them, the Lavonia welcome center, posts against overnight parking. Private lots carry this stretch: the chains at Commerce, Suwanee and the north Atlanta ring. Pinned at Suwanee so it sorts after the Commerce outlets rather than two miles before them.",
@@ -2792,7 +2813,8 @@
         -90.878
       ],
       "routes": [
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "why": "I-20 exit 1a, right at the Mississippi River bridge, and it lands exactly on the Vicksburg battlefield stop. The park is a 16 mile loop that opens at 08:30 with the last car in at 16:40, so sleep here and drive it at opening.",
       "winter": "Mississippi's eight hour rule applies and it mentions towing.",
@@ -2814,7 +2836,8 @@
         -93.735
       ],
       "routes": [
-        "leg2-inland"
+        "leg2-inland",
+        "leg2-dallas"
       ],
       "why": "The Louisiana Boardwalk side. The second cluster of tolerant lots on this leg, and it sits exactly where the rest areas give out. Security on site.",
       "winter": "No time limit in Louisiana. Forty miles short of Marshall.",
