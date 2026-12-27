@@ -13,7 +13,7 @@
 // preferring fresh. Data, icons and the vendored SDK stay cache-first — they
 // are large, they rarely change, and a stale copy of them is harmless.
 
-const CACHE = 'milepost-v111';
+const CACHE = 'milepost-v112';
 
 const SHELL = [
   'index.html', 'desk.html', 'manifest.webmanifest',
@@ -30,8 +30,24 @@ const SHELL = [
   'vendor/firebase-app.js', 'vendor/firebase-firestore.js',
 ];
 
-// Big and stable — always serve from cache when we have it.
-const CACHE_FIRST = /\/(data|vendor|icons|fonts)\/|\.(png|json|webmanifest|woff2)$/;
+// Big and genuinely stable — always serve from cache when we have it. Fonts,
+// the vendored Firebase SDK and the icons are megabytes between them and change
+// about once a year, so a stale copy costs nothing.
+//
+// data/*.json USED to be in here on the grounds that it is "large and rarely
+// changes, and a stale copy is harmless". Both halves were wrong. The biggest
+// of them is 101 KB, and a stale copy is the opposite of harmless: cacheFirst
+// never revalidates, so the JSON freezes in whatever cache the ACTIVE worker
+// holds, and that cache only rotates when a waiting worker activates — at boot
+// or on the Trip button. Code is network-first, so a deploy landed new code on
+// top of old data: the app read a stops.json in which the newly added route
+// carried no stops at all, picked it, and did nothing. Fresh code, yesterday's
+// facts, and nothing on screen to explain it.
+//
+// So the JSON goes network-first like the code. It is small, it is the part
+// that actually changes, and networkFirst falls back to the cache the instant
+// the network fails — the Mojave is still covered.
+const CACHE_FIRST = /\/(vendor|icons|fonts)\/|\.(png|webmanifest|woff2)$/;
 
 const NET_TIMEOUT = 2500;
 
@@ -48,8 +64,8 @@ const NET_TIMEOUT = 2500;
 // straddling it is vanishingly unlikely, and the failure is still a graceful
 // fall back to the cache rather than a spinner.
 //
-// Data and images keep the short timeout: a stale JSON is a stale fact, not a
-// broken page, and that is a fair trade for speed in the Mojave.
+// Data and images keep the short timeout: two and a half seconds, then the
+// cached copy. Fast where there is signal, instant where there is none.
 const CODE = /\.(html|js|css)$|\/$/;
 const CODE_TIMEOUT = 15000;
 

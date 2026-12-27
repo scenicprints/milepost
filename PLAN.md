@@ -17,6 +17,13 @@ agent, or a new Claude account, can continue without losing the thread.
 
 ## State
 
+**`data/*.json` is network-first, NOT cache-first (session 85). Do not put it
+back.** `cacheFirst()` never revalidates, so the JSON froze in whatever cache
+the ACTIVE worker held, and that cache only rotates when a waiting worker
+activates. Code is network-first, so every deploy landed new code on old data.
+Cache-first is now fonts, vendor and icons only — the things that are actually
+big and actually stable.
+
 **Changing a leg's road moves its ticked stops with it (session 84).**
 `ui.adoptRoad(legId, from, to)`, called from the `[data-route]` handler. Drops
 whatever the old road carried and the new one does not, ticks everything the
@@ -500,6 +507,38 @@ Android Auto is no.
 ---
 
 ## Session log
+
+**Session 85** — New code, yesterday's data. 1.70.0.
+
+Kevin, after two deploys that each tested clean here: *"Still not working. You
+just need to force it I think."* He was right, and neither of the previous two
+fixes was the cause.
+
+`CACHE_FIRST` matched `/data/` and `.json`, and `cacheFirst()` returns the hit
+without ever revalidating. So `data/route.json` and `data/stops.json` froze in
+whatever cache the ACTIVE worker held, and that cache only rotates on
+`activate` — which only happens when a waiting worker is skipped, at boot or on
+the Trip button. Meanwhile `js/*.js` is network-first and always arrived fresh.
+
+Every deploy therefore landed **new code reading old data**. Picking the new
+road ran the new `adoptRoad` against a `stops.json` in which `leg2-dallas`
+carried no stops at all, so it ticked nothing and nothing changed on screen.
+Session 83's route and session 84's tick-carrying were both correct and both
+invisible. The comment justifying cache-first said the data was "large" and
+"a stale copy is harmless": the largest is 101 KB, and it was the whole bug.
+
+`CACHE_FIRST` is now `/\/(vendor|icons|fonts)\/|\.(png|webmanifest|woff2)$/`.
+The JSON goes network-first on the 2.5s timeout with an instant cache
+fallback. `data/darksky.png` stays cache-first on its extension.
+
+Proved it both ways in headless Chromium with a real worker in control, against
+a throwaway checkout. Edit `route.json` on disk, touch nothing else, ask the
+page again: **old worker serves the stale name, new worker serves the new one.**
+Offline still returns all three legs from cache with the network cut.
+
+This is why it took three deploys. Each fix was verified with `node
+tools/serve.js`, which has no service worker, so every test saw fresh data and
+passed while the phone saw none of it. **Testing a cache bug needs the cache.**
 
 **Session 84** — A road change now brings its stops. 1.69.0.
 
