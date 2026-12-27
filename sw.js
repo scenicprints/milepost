@@ -13,7 +13,7 @@
 // preferring fresh. Data, icons and the vendored SDK stay cache-first — they
 // are large, they rarely change, and a stale copy of them is harmless.
 
-const CACHE = 'milepost-v112';
+const CACHE = 'milepost-v113';
 
 const SHELL = [
   'index.html', 'desk.html', 'manifest.webmanifest',
@@ -75,9 +75,17 @@ self.addEventListener('install', e => {
       // Bypass the HTTP cache when priming, or we'd cache what we're replacing.
       .then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))
   );
-  // Deliberately NOT skipWaiting(). A new worker used to take over by itself,
-  // which swapped the code under a running session. Updates are now a button
-  // in Trip, and that button sends SKIP_WAITING.
+  // skipWaiting() is back, and it has to be. Leaving it out meant a new worker
+  // sat in `waiting` until something sent it SKIP_WAITING, and the only two
+  // things that did were a boot-time check that lost a race (the worker is
+  // still INSTALLING when register() resolves) and a button on the Trip tab
+  // that nobody pressed. The result was an old worker staying in charge
+  // indefinitely while serving a frozen cache — three deploys invisible on a
+  // phone mid-trip, which is far worse than a reload at a bad moment.
+  //
+  // The page reloads once on controllerchange, so the swap is a reload rather
+  // than code changing under a live session.
+  self.skipWaiting();
 });
 
 self.addEventListener('message', e => {

@@ -843,16 +843,32 @@ if ('serviceWorker' in navigator) {
       // session is seconds old), so a waiting worker activates itself now and
       // the controllerchange reload above brings everything current. The
       // no-swap-mid-session rule still holds for updates found later.
-      if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-      reg.update().catch(() => {});
-      reg.addEventListener('updatefound', () => {
-        const w = reg.installing;
+      // ...but `register()` resolves as soon as the REGISTRATION exists, and
+      // the new worker is almost always still INSTALLING at that moment, not
+      // waiting. So the check above read null and the skip never fired. A beat
+      // later the worker reached `waiting`, `updatefound` put a button on the
+      // Trip tab, and nothing ever pressed it — so the old worker stayed in
+      // charge and kept serving its frozen data cache, every single boot.
+      // Three deploys landed on a phone that could not see one of them.
+      //
+      // So any worker that reaches `installed` is told to take over, whenever
+      // it gets there, and the controllerchange reload above brings the page
+      // current. The Trip button stays as a manual fallback.
+      const takeOver = w => {
         if (!w) return;
-        w.addEventListener('statechange', () => {
-          if (w.state === 'installed' && navigator.serviceWorker.controller)
+        const go = () => {
+          if (w.state !== 'installed') return;
+          w.postMessage({ type: 'SKIP_WAITING' });
+          if (navigator.serviceWorker.controller)
             setUpd({ updateReady: true, updateNote: 'An update is downloaded and ready.' });
-        });
-      });
+        };
+        go();
+        w.addEventListener('statechange', go);
+      };
+      takeOver(reg.waiting);
+      takeOver(reg.installing);
+      reg.addEventListener('updatefound', () => takeOver(reg.installing));
+      reg.update().catch(() => {});
     } catch (_) {}
   };
   // Modules are deferred, so 'load' normally still fires after this runs — but

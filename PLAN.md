@@ -17,6 +17,16 @@ agent, or a new Claude account, can continue without losing the thread.
 
 ## State
 
+**The worker takes over by itself. `skipWaiting()` stays (session 86).** A
+waiting worker needed SKIP_WAITING, and the only two senders were a boot-time
+check that LOST A RACE — `register()` resolves while the worker is still
+`installing`, so `reg.waiting` reads null — and a Trip button nobody pressed.
+An old worker therefore stayed in charge indefinitely. `app.js` now calls
+`takeOver()` on any worker reaching `installed`, and `sw.js` calls
+`skipWaiting()` on install. Do not remove either to stop mid-session reloads:
+the reload is one reload, and the alternative is a phone that cannot receive a
+fix at all.
+
 **`data/*.json` is network-first, NOT cache-first (session 85). Do not put it
 back.** `cacheFirst()` never revalidates, so the JSON froze in whatever cache
 the ACTIVE worker held, and that cache only rotates when a waiting worker
@@ -507,6 +517,41 @@ Android Auto is no.
 ---
 
 ## Session log
+
+**Session 86** — The worker that would not take over. 1.71.0.
+
+Kevin, for the third time: *"Still not working."* He was right every time.
+
+Session 85 moved `data/*.json` off cache-first, which was a real bug, but the
+fix was **inside the worker** — and the worker never activated, so the fix
+could not land. The circle was the whole problem, and I had told him to press
+the Trip button rather than finding out why nothing pressed it.
+
+**The race.** `navigator.serviceWorker.register()` resolves as soon as the
+REGISTRATION exists. The new worker is still `installing` then, not `waiting`.
+So `if (reg.waiting) reg.waiting.postMessage(...)` read null and the skip never
+fired. A beat later the worker reached `waiting`, `updatefound` set the Trip
+banner, and that was the end of it: the old worker stayed active, serving its
+frozen cache, every boot, forever.
+
+`app.js` now has `takeOver(w)`, which posts SKIP_WAITING the moment a worker is
+`installed` whenever that happens, applied to `reg.waiting`, `reg.installing`
+and every `updatefound`. `sw.js` calls `self.skipWaiting()` on install so a
+future worker does not depend on the page running that code at all. The Trip
+button stays as a manual fallback. The existing `controllerchange` handler
+reloads once, so the swap is a reload, not code changing under a live session.
+
+Proved against the real thing: a throwaway checkout at 1.69.0, old worker in
+control with `milepost-v111` primed, then the new build dropped on top with
+`route.json` edited. **One ordinary open, nothing pressed:** v111 purged, v113
+created, the edited name served, version current, and all three legs still
+returned from cache with the network cut. 15/15 and 17/17 on the earlier
+suites.
+
+**The lesson, three sessions running:** `node tools/serve.js` has no service
+worker. Any caching, update or staleness bug MUST be tested with a worker in
+control against a throwaway checkout, or the test passes and the phone does
+not move.
 
 **Session 85** — New code, yesterday's data. 1.70.0.
 
