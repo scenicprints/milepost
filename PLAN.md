@@ -494,6 +494,40 @@ Android Auto is no.
 
 ## Session log
 
+**Session 83b** — The Dallas run had no destination. 1.68.1.
+
+Kevin: *"I changed routes in the classic view, but in the next it shows the
+old route. Same with dates."*
+
+Two separate things, one of them a real bug.
+
+**The bug:** `house-houston` carried only `leg2-plan` and `leg3-plan`, so the
+new road ended in Houston with nowhere to arrive. Wiring `leg2-dallas` onto
+every stop that carried `leg2-inland` missed it, because the house was never
+an inland stop. Added. 24 stops now. It keeps `tags: ["address"]` and no
+`kind`, exactly as it reads on `leg2-plan` — it is the end of the road, not a
+bed.
+
+**The rest is not a bug, and it will bite again.** `store.chosen` is a flat
+list of stop ids; the road only decides which of them are *reachable*. Next
+and Dates show chosen stops only, so switching road silently drops every
+ticked stop the new road does not carry. Measured on the real data: of the
+gulf plan's 12 ticked stops, **5 survive** on `leg2-dallas` (aquarium, Falls
+Park, Tanger, Buford Highway, bed-atlanta) and **7 vanish**; meanwhile **18 of
+the new road's own stops are not ticked**. The five survivors are all in the
+Carolinas and Atlanta, which is why Next and Dates look like the old trip, and
+with nothing ticked past Atlanta the day-splitter rolled the remaining 1,091
+miles into one 20-hour day.
+
+There is **no bulk pick** control anywhere, so recovering means ticking the new
+road's stops by hand on the Route tab. Offered Kevin a "tick every stop on this
+road" button; not built unless he asks.
+
+**Also noted, not changed:** `house-houston` carries a street address in a
+public repo and has for many sessions. It is the destination rather than the
+empty house, so not the case the hard constraint was written against, but
+whether it stays is Kevin's call.
+
 **Session 83** — Leg 2 gains a Dallas road. 1.68.0.
 
 Kevin: *"this is a new option for Leg 2 that I can select."* The trip now has

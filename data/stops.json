@@ -3043,6 +3043,7 @@
       "winter": "Nothing to check.",
       "routes": [
         "leg2-plan",
+        "leg2-dallas",
         "leg3-plan"
       ]
     }
