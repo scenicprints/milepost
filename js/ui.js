@@ -108,6 +108,30 @@ export const depKey = route => {
 };
 export const depOf = route => store.depFor(legIdOf(route), depKey(route));
 export const selected = () => DATA.route.legs.map(legChoice);
+
+/// Picking a road is picking the trip on it. `chosen` is one flat list of stop
+/// ids and the road only decides which of them are reachable, so on its own a
+/// road change leaves the stops you ticked on the road you LEFT still ticked
+/// and the new road's own stops untouched. Next and Dates show ticked stops
+/// only, so what you get is the handful both roads happen to share -- which
+/// reads as the old trip with a thousand-mile hole in the middle of it, and
+/// the day-splitter rolls that hole into one absurd day because there is
+/// nothing in there to break it at.
+///
+/// So the leg's ticks follow the road: whatever the road you left carried and
+/// the new one does not is dropped, and everything the new road carries is
+/// ticked. Only this leg's stops move; the other two legs, and your own custom
+/// places, are left alone. Untick what you don't want afterwards -- that is a
+/// normal edit, and it survives until the road changes again.
+export function adoptRoad(legId, fromId, toId) {
+  if (!DATA || fromId === toId) return;
+  const idsOf = id => { const b = id && routeById(id); return b ? b.stops.map(s => s.id) : []; };
+  const to = idsOf(toId);
+  if (!to.length) return;
+  const gone = idsOf(fromId).filter(id => !to.includes(id));
+  if (gone.length) store.unchoose(gone);
+  store.choose(to);
+}
 export const legRoute = i => legChoice(DATA.route.legs[i]);
 
 // ============================================================ the real days

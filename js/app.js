@@ -632,7 +632,13 @@ document.addEventListener('click', e => {
   // would throw away the zoom you did to see where they split — the same mistake
   // resetView() made on every aspect change in session 8.
   const r = e.target.closest('[data-route]');
-  if (r) { store.setRoute(r.dataset.rleg, r.dataset.route); return; }
+  if (r) {
+    const legId = r.dataset.rleg, to = r.dataset.route;
+    const from = store.routeFor(legId);   // read before it changes
+    store.setRoute(legId, to);
+    ui.adoptRoad(legId, from, to);
+    return;
+  }
 
   const g = e.target.closest('[data-leg]');
   if (g) { setLeg(Number(g.dataset.leg)); sheet = null; ui.resetTf(); draw(); return; }

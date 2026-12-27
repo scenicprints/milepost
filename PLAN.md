@@ -17,6 +17,13 @@ agent, or a new Claude account, can continue without losing the thread.
 
 ## State
 
+**Changing a leg's road moves its ticked stops with it (session 84).**
+`ui.adoptRoad(legId, from, to)`, called from the `[data-route]` handler. Drops
+whatever the old road carried and the new one does not, ticks everything the
+new road does, leaves the other legs and custom places alone. Without it a
+road change stranded the old road's ticks and left the new road's stops
+unticked, so Next and Dates showed only the stops both roads shared.
+
 **Leg 2 has a third road: "The Dallas run" (session 83).** `leg2-dallas`,
 1,341 mi, 23 stops. The inland run's road as far as Marshall, TX, then it
 stays on I-20 through Longview to Dallas and comes down I-45. The trip now has
@@ -493,6 +500,37 @@ Android Auto is no.
 ---
 
 ## Session log
+
+**Session 84** — A road change now brings its stops. 1.69.0.
+
+Kevin, after switching to the Dallas run: *"in the next it shows the old
+route. Same with dates."* Then, when told why: *"No, just fix what I asked
+for."* Fair — the explanation was not the ask.
+
+`store.chosen` is one flat list of stop ids and the road only decides which
+are reachable, so a road change used to strand the ticks from the road you
+left and leave the new road's own stops unticked. Of the gulf plan's 12 ticked
+stops, 5 survived onto `leg2-dallas` and all 5 are in the Carolinas or
+Atlanta; the new road's other 18 were untouched. Hence "the old route", and
+hence Dates rolling the remaining 1,091 miles into one 20-hour day — nothing
+was ticked in there to break it at.
+
+Added `store.unchoose(ids)` to mirror `choose(ids)`, and `ui.adoptRoad()`,
+called from the picker handler in `app.js` with the OLD route id read before
+`setRoute` overwrites it. It drops `oldRoad \ newRoad` and ticks all of
+`newRoad`. Scoped to the one leg, so the other two legs and `store.custom`
+are untouched. Unticking afterwards is a normal edit and survives until the
+road changes again.
+
+Verified headless, 15/15 on the fix plus 17/17 on the session-83 suite:
+Vicksburg, Caddo Lake, La Chavala and the Sam Houston statue tick themselves,
+the French Quarter and the Biloxi bed drop, the aquarium survives as a shared
+stop, Dates reads 3 days / 1,158 mi instead of one 1,091-mile day, Next stops
+showing gulf-only stops, switching back re-ticks the gulf stops and drops
+Caddo Lake, other legs keep their ticks, no console errors.
+
+Deliberately NOT done, twice offered and twice declined: a bulk "tick every
+stop on this road" button. `adoptRoad` makes it unnecessary.
 
 **Session 83b** — The Dallas run had no destination. 1.68.1.
 

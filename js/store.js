@@ -171,6 +171,7 @@ class Store extends EventTarget {
     this.save();
   }
   choose(ids) { for (const id of ids) this.chosen.add(id); this.save(); }
+  unchoose(ids) { for (const id of ids) this.chosen.delete(id); this.save(); }
 
   // ---- the scrapbook ----
   isSeen(id) { return !!this.s.seen[id]; }
